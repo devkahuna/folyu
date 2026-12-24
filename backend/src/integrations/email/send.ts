@@ -3,8 +3,15 @@ import type { Outgoing } from '../../db/schema'
 import { env, features } from '../../lib/env'
 import { log } from '../../lib/log'
 
-/** The only code that talks to Resend. Open and click tracking stay off: they're set per domain, and docs/launch.md says so. */
-const resend = () => new Resend(env().RESEND_API_KEY)
+/**
+ * The only code that talks to Resend. Open and click tracking stay off: they're set per domain, and docs/launch.md says so.
+ * RESEND_BASE_URL points it at dev/'s stand-in on your own machine. It's passed here, and not left to the package to find
+ * in the environment by itself, so that what the app talks to is one of our own settings and never a surprise.
+ */
+const resend = () => {
+  const e = env()
+  return new Resend(e.RESEND_API_KEY, e.RESEND_BASE_URL ? { baseUrl: e.RESEND_BASE_URL } : {})
+}
 
 export type Attachment = { filename: string; content: string; contentType: string }
 export type SendResult =
