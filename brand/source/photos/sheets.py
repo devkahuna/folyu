@@ -1,0 +1,22 @@
+"""Typesets the paper letters used in the photographs, in the brand fonts. Run: python3 sheets.py"""
+import os
+from playwright.sync_api import sync_playwright
+HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'work/sheets'); os.makedirs(OUT,exist_ok=True); F=os.path.join(HERE,'../../fonts/')
+CSS=f"""@font-face{{font-family:H;src:url('file://{F}HankenGrotesk[wght].ttf');font-weight:100 900}}@font-face{{font-family:N;src:url('file://{F}Newsreader[opsz,wght].ttf');font-weight:200 800}}
+*{{margin:0;box-sizing:border-box}}body{{width:1240px;height:1600px;background:#FDFCF7;color:#171E15;padding:120px 118px;font:400 54px/1.42 N}}
+small{{display:block;font:500 34px/1.3 H;color:#5D6358}}h1{{font:560 86px/1.05 H;letter-spacing:-.03em;margin:8px 0 56px}}table{{width:100%;border-collapse:collapse;font:500 40px/1.2 H}}td{{padding:27px 0;border-bottom:2px solid #D9D6CA}}td:last-child{{text-align:right;font-variant-numeric:tabular-nums}}.s{{text-decoration:line-through;text-decoration-thickness:4px;color:#5D6358}}"""
+L=lambda d,n,w,t:f'<small>{d} days late</small><h1 style="font-weight:{w}">{n}</h1><p>{t}</p>'
+S={'nudge':L(3,'First nudge',380,'Hi Dana, a quick nudge on invoice #1042 for the Phase 2 identity work. Is anything blocked on your end that I can clear?'),
+'follow':L(10,'Follow-up',500,'Hi Dana, invoice #1042 for $6,800 was due on December 30 and is still open. Which day should I expect it?'),
+'firm':L(21,'Firm',680,'Hi Dana, invoice #1042 is now three weeks late. Please pay the $6,800 by Friday, January 29, or call me so we can fix what’s holding it up.'),
+'final':L(35,'Final',850,'Dana, this is my last reminder about invoice #1042. If the $6,800 isn’t paid by Friday, February 12, I’ll pause our work until it is.'),
+'list':'<small style="font-size:42px">Monday, January 11</small><h1 style="font-size:104px">4 invoices need you</h1><table style="font-size:50px"><tr><td>Acme</td><td>$6,800.00</td></tr><tr><td>Northline</td><td>$2,140.00</td></tr><tr><td>Bright &amp; Co</td><td>$1,271.50</td></tr><tr><td>Halden Partners</td><td>$4,200.00</td></tr></table>',
+'draft':'<div style="font-size:98px;line-height:1.34;padding-top:10px"><p>Hi Dana,</p><p style="margin-top:.5em"><span class="s">Sorry to chase again</span></p><p><span class="s">Just checking in on</span></p><p><span class="s">I hate to ask, but</span></p><p>Any news on the</p></div>',
+'scrap':'<div style="font-size:98px;line-height:1.34;padding-top:10px"><p>Hi Dana,</p><p style="margin-top:.5em">Sorry to bother you again about the invoice. I know you’re busy, but</p></div>'}
+S['stamped']=S['follow'].replace('10 days late','To Dana, Acme')+'<div style="position:absolute;left:170px;top:800px;transform:rotate(-7deg);border:13px solid #2C6617;border-radius:34px;color:#2C6617;font:750 128px/1 H;letter-spacing:-.03em;padding:44px 62px 50px;filter:url(#ink)">Approved</div><svg width="0" height="0"><filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.2 3.6" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="a"/><feDisplacementMap in="a" in2="n" scale="7"/></filter></svg>'
+S['receipt']='<div style="position:absolute;left:0;top:0;width:1240px;height:3524px;padding:1130px 120px 0;font:500 74px/1.3 H"><div style="font:600 118px/1.05 H;letter-spacing:-.03em">Fieldwork</div><div style="color:#5D6358;margin:22px 0 96px">Invoice #1042</div><div style="border-top:5px solid #171E15"></div>'+''.join(f'<div style="display:flex;justify-content:space-between;padding:44px 0;border-bottom:3px solid #D9D6CA"><span style="color:#5D6358">{a}</span><span>{b}</span></div>' for a,b in (('Phase 2 identity','$6,800.00'),('Paid','February 5'),('By','Dana, Acme')))+'<div style="font:600 176px/1 H;letter-spacing:-.045em;margin-top:92px">$6,800.00</div></div>'
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox','--allow-file-access-from-files']); pg=b.new_page(viewport={'width':1240,'height':1600})
+    for k,h in S.items():
+        open('/tmp/_s.html','w').write(f'<meta charset=utf-8><style>{CSS}</style>{h}'); pg.set_viewport_size({'width':1240,'height':3524 if k=='receipt' else 1600}); pg.goto('file:///tmp/_s.html'); pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(150); pg.screenshot(path=f'{OUT}/{k}.png')
+    b.close()

@@ -1,0 +1,147 @@
+/*
+  Folyu design tokens for Tailwind v4 and shadcn/ui.
+
+  How to install
+  1. In app/globals.css, keep the @import lines at the top and replace the default :root, .dark and @theme inline blocks with this file.
+  2. In app/layout.tsx, load the two fonts and put both variables on <html>:
+       import { Hanken_Grotesk, Newsreader } from "next/font/google"
+       const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" })
+       const newsreader = Newsreader({ subsets: ["latin"], axes: ["opsz"], variable: "--font-newsreader" })
+       <html className={`${hanken.variable} ${newsreader.variable}`}>
+
+  Rules
+  - Green (primary) is for what the owner can do: buttons, links and the dial. Nothing decorative.
+  - Amounts are always foreground ink. Never green when paid, never red when late.
+  - Red (final) is only for the Final tone. Errors and delete buttons use ink and clear words, so destructive is ink.
+  - Tone pills carry the tone by weight: font-friendly, font-standard, font-firm, font-final. Only Final adds text-final.
+  - font-sans is Folyu talking. font-letter is any text a client will read, sent in the owner's name.
+  - The dial has three stops at -15, 30 and 75 degrees from 12 o'clock: VIP, Standard, Auto. Always print the setting's name next to it.
+  - There is no dark theme yet.
+*/
+
+:root {
+  --background: #F3F0E7;            /* paper */
+  --foreground: #171E15;            /* ink */
+  --card: #FFFFFF;
+  --card-foreground: #171E15;
+  --popover: #FFFFFF;
+  --popover-foreground: #171E15;
+  --primary: #2C6617;               /* green */
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #235511;
+  --secondary: #E9E5D8;
+  --secondary-foreground: #171E15;
+  --muted: #EBE7DB;
+  --muted-foreground: #5D6358;      /* quiet ink */
+  --accent: #E3EED9;                /* wash: Test Mode, selected rows, hover */
+  --accent-foreground: #171E15;
+  --destructive: #171E15;           /* ink on purpose, see rules */
+  --destructive-foreground: #FFFFFF;
+  --border: #D9D6CA;                /* line */
+  --input: #868A7C;
+  --ring: #2C6617;
+  --radius: 0.625rem;
+
+  --chart-1: #2C6617;
+  --chart-2: #B8D6A4;
+  --chart-3: #171E15;
+  --chart-4: #C1BEB1;
+  --chart-5: #5D6358;
+
+  --sidebar: #F3F0E7;
+  --sidebar-foreground: #171E15;
+  --sidebar-primary: #2C6617;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E3EED9;
+  --sidebar-accent-foreground: #171E15;
+  --sidebar-border: #D9D6CA;
+  --sidebar-ring: #2C6617;
+
+  /* Folyu's own */
+  --deep: #1D3A14;                  /* app icon, covers, large areas */
+  --pale: #B8D6A4;                  /* the dial on deep green */
+  --rest: #C1BEB1;                  /* dial stops not in use */
+  --final: #9D2E1C;
+  --final-wash: #FBE8E3;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-deep: var(--deep);
+  --color-pale: var(--pale);
+  --color-rest: var(--rest);
+  --color-final: var(--final);
+  --color-final-wash: var(--final-wash);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-letter: var(--font-newsreader), Georgia, serif;
+
+  --font-weight-friendly: 350;
+  --font-weight-standard: 500;
+  --font-weight-firm: 680;
+  --font-weight-final: 850;
+
+  /* text-headline, text-title, text-amount, text-subtitle, text-body, text-small, text-draft */
+  --text-headline: 3.75rem;
+  --text-headline--line-height: 1.05;
+  --text-headline--letter-spacing: -0.032em;
+  --text-headline--font-weight: 560;
+  --text-title: 2rem;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 560;
+  --text-amount: 2rem;
+  --text-amount--line-height: 1.2;
+  --text-amount--letter-spacing: -0.015em;
+  --text-amount--font-weight: 520;
+  --text-subtitle: 1.25rem;
+  --text-subtitle--line-height: 1.3;
+  --text-subtitle--letter-spacing: -0.01em;
+  --text-subtitle--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+  --text-draft: 1.1875rem;          /* pair with font-letter */
+  --text-draft--line-height: 1.5;
+}

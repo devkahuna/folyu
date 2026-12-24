@@ -1,0 +1,44 @@
+/* Brand colors, type, buttons and arrows. docs/design.md says how to use them. */
+@font-face{font-family:Hanken;src:url(../fonts/hanken.woff2) format("woff2");font-weight:300 900;font-display:block}
+@font-face{font-family:Newsreader;src:url(../fonts/newsreader.woff2) format("woff2");font-weight:300 800;font-display:block}
+:root{--paper:#F3F0E7;--ink:#171E15;--green:#2C6617;--hover:#235511;--deep:#1D3A14;--night:#0E1A0A;--pale:#B8D6A4;--wash:#E3EED9;--muted:#5D6358;--line:#D9D6CA;--rest:#C1BEB1;--final:#9D2E1C;--final-wash:#FBE8E3;
+--sans:Hanken,ui-sans-serif,system-ui,sans-serif;--letter:Newsreader,Georgia,serif;--turn:cubic-bezier(.3,0,.1,1);--out:cubic-bezier(.16,1,.3,1);--pad:clamp(20px,4.6vw,88px)}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:96px}
+body{background:var(--paper);color:var(--ink);font:400 1rem/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-weight:560;letter-spacing:-.032em;line-height:1.02;text-wrap:balance}p{text-wrap:pretty}
+a{color:inherit}button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer}img,svg{display:block}ul,ol,dl,dd{padding:0;margin:0;list-style:none}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px;border-radius:6px}.dark :focus-visible,.dark:focus-visible{outline-color:var(--pale)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{width:100%;max-width:1560px;margin-inline:auto;padding-inline:var(--pad)}
+.num{font-variant-numeric:tabular-nums}
+.skip{position:fixed;left:12px;top:-80px;z-index:99;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;transition:top .15s}.skip:focus{top:12px}
+
+/* Main button. The knob is the logo's dial: at rest it points where the logo points, and on hover it turns and becomes the arrow. */
+.btn{--bg:var(--green);--fg:#fff;--kn:#fff;--ar:var(--green);position:relative;display:inline-flex;align-items:center;gap:16px;min-height:56px;padding:8px 8px 8px 24px;border-radius:999px;background:var(--bg);color:var(--fg);font-weight:600;font-size:1.0625rem;letter-spacing:-.01em;text-decoration:none;white-space:nowrap;transition:background .2s,transform .12s var(--turn);touch-action:manipulation}
+.btn i{flex:none;width:40px;height:40px;border-radius:50%;background:var(--kn);color:var(--ar);display:grid;place-items:center;transition:transform .22s var(--turn),background .2s}
+.btn svg{width:40px;height:40px;overflow:visible}
+.needle{transform:rotate(30deg);transition:transform .32s var(--turn)}
+.needle path{fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.needle .sh{stroke-dasharray:12 40;stroke-dashoffset:-9;transition:stroke-dasharray .32s var(--turn),stroke-dashoffset .32s var(--turn)}
+.needle .wg{stroke-dasharray:8 40;stroke-dashoffset:8.2;transition:stroke-dashoffset .2s var(--turn)}
+.btn:active{transform:scale(.975)}.btn:active i{transform:scale(.9)}
+.btn.lite{--bg:var(--pale);--fg:var(--ink);--kn:var(--ink);--ar:var(--pale)}
+.btn.small{min-height:44px;padding:5px 5px 5px 18px;gap:12px;font-size:.9375rem}.btn.small i{width:34px;height:34px}.btn.small svg{width:34px;height:34px}
+@media(hover:hover){.btn:hover{--bg:var(--hover)}.btn.lite:hover{--bg:#CBE4BA}}
+:is(.btn:hover,.btn:focus-visible,.btn.on) .needle{transform:rotate(90deg)}:is(.btn:hover,.btn:focus-visible,.btn.on) .sh{stroke-dasharray:20 40;stroke-dashoffset:-1}:is(.btn:hover,.btn:focus-visible,.btn.on) .wg{stroke-dashoffset:0;transition-delay:.12s}
+
+/* Arrow buttons: the arrow runs out of the circle and a new one follows it in */
+.arrow{--s:52px;position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;overflow:hidden;transition:background .2s,color .2s,border-color .2s,opacity .2s,transform .12s var(--turn);touch-action:manipulation}
+.arrow svg{grid-area:1/1;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .34s var(--turn)}
+.arrow svg+svg{transform:translateX(-180%)}.arrow.back svg+svg{transform:translateX(180%)}
+@media(hover:hover){.arrow:not([aria-disabled=true]):hover{background:var(--green);border-color:var(--green);color:#fff}.dark .arrow:not([aria-disabled=true]):hover{background:var(--pale);border-color:var(--pale);color:var(--ink)}
+.arrow:not([aria-disabled=true]):hover svg{transform:translateX(180%)}.arrow:not([aria-disabled=true]):hover svg+svg{transform:none}.arrow.back:not([aria-disabled=true]):hover svg{transform:translateX(-180%)}.arrow.back:not([aria-disabled=true]):hover svg+svg{transform:none}}
+.arrow:active{transform:scale(.92)}.arrow[aria-disabled=true]{opacity:.34;cursor:default}.arrow.no{animation:no .26s linear}@keyframes no{25%{transform:translateX(-4px)}60%{transform:translateX(3px)}}
+
+/* Text links with an arrow */
+.go{display:inline-flex;align-items:center;gap:10px;font-weight:600;text-decoration:none;color:var(--green)}.dark .go{color:var(--pale)}
+.go b{position:relative;display:block;width:20px;height:20px;overflow:hidden}.go svg{position:absolute;inset:0;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .34s var(--turn)}.go svg+svg{transform:translateX(-120%)}
+@media(hover:hover){.go:hover svg{transform:translateX(120%)}.go:hover svg+svg{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+[hidden]{display:none!important}

@@ -1,0 +1,19 @@
+# Installed or built
+node_modules
+.next
+.trigger
+next-env.d.ts
+*.tsbuildinfo
+frontend/public/landing
+brand/source/photos/work
+
+# This machine's own: the local stack's data, and real settings
+.local
+.env
+.env.*
+!.env.example
+
+# Left by the browser tests
+test-results
+playwright-report
+archive/*

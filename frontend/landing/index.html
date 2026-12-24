@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folyu: invoice follow-ups you approve</title>
+<meta name="description" content="Folyu drafts a follow-up for every late Stripe invoice. You approve it, and each client has a dial for how much you want to check.">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="@img/icon.svg" type="image/svg+xml">
+<link rel="canonical" href="{{url}}/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{url}}/">
+<meta property="og:title" content="Folyu: invoice follow-ups you approve">
+<meta property="og:description" content="Folyu drafts a follow-up for every late Stripe invoice. You approve it, and each client has a dial for how much you want to check.">
+<meta property="og:image" content="{{url}}@img/opengraph-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="@font/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="@css">
+<noscript id="plain"><link rel="stylesheet" href="@plain.css"></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="#top" aria-label="Folyu, invoice follow-ups you approve. Back to top"><!-- @include parts/logo.html --><span class="tagl" aria-hidden="true">Invoice follow-ups<br>you approve</span></a>
+  <div class="mm"><button class="menu" type="button" aria-expanded="false" aria-controls="links"><span>Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    <nav aria-label="Main" id="links"><div class="casts"><div class="links"><a href="#story"><b>Follow-ups</b><small>One late invoice over 35 days</small></a><a href="#inbox"><b>Money Inbox</b><small>One list on Monday morning</small></a><a href="#steps"><b>How it works</b><small>Four steps, from a read-only key to paid</small></a><a href="#pricing"><b>Pricing</b><small>{{trialDays}} days free, no card needed</small></a><a class="phone" href="/sign-in"><b>Sign in</b></a></div></div></nav></div>
+  <a class="in" href="/sign-in">Sign in</a>
+  <a class="btn small" href="#audit"><span>Free audit</span><!-- @include parts/knob.html --></a>
+</div></header>
+<main id="main">
+
+<section class="sundial" id="top">
+  <div class="stick">
+    <div class="view"><canvas aria-hidden="true"></canvas><div class="grab" aria-hidden="true"></div>
+      <svg class="lead" aria-hidden="true"><path/><path/><path/></svg>
+      <fieldset class="setting"><legend class="sr">How much may go out without you?</legend>
+        <label class="lb"><input class="sr" type="radio" name="d2" value="0"><span>VIP</span></label>
+        <label class="lb"><input class="sr" type="radio" name="d2" value="1" checked><span>Standard</span></label>
+        <label class="lb"><input class="sr" type="radio" name="d2" value="2"><span>Auto</span></label>
+      </fieldset></div>
+    <div class="readout"><div class="turn"><button class="arrow back" data-turn="-1" aria-label="Turn the dial back"><!-- @include parts/back.html --></button><button class="arrow" data-turn="1" aria-label="Turn the dial on"><!-- @include parts/next.html --></button></div>
+      <p aria-live="polite"><b></b><span></span></p></div>
+    <div class="intro wrap">
+      <h1><span class="ln"><span>Follow up on late invoices</span></span> <span class="ln"><span>without becoming the</span></span> <span class="ln"><span>collections department</span></span></h1>
+      <div class="side"><p>Folyu drafts a follow-up for every late Stripe invoice. You approve it, and each client has a dial for how much you want to check.</p>
+      <a class="btn" href="#audit"><span>Audit my overdue Stripe list, free</span><!-- @include parts/knob.html --></a></div>
+    </div>
+    <div class="story" id="story" role="group" aria-label="One late invoice over 35 days"><div class="pin">
+      <div class="late"><h2 class="days"></h2><p>The later the invoice, the lower the sun.</p></div>
+      <div class="mail" aria-live="polite"></div>
+      <div class="when"><button class="arrow back" data-step="-1" aria-label="Previous message"><!-- @include parts/back.html --></button>
+        <ol><li><button type="button" class="num" data-go="1" aria-label="3 days late">3</button></li><li><button type="button" class="num" data-go="2" aria-label="10 days late">10</button></li><li><button type="button" class="num" data-go="3" aria-label="21 days late">21</button></li><li><button type="button" class="num" data-go="4" aria-label="35 days late">35</button></li><li><button type="button" class="num" data-go="5" aria-label="Paid">Paid</button></li></ol><button class="arrow" data-step="1" aria-label="Next message"><!-- @include parts/next.html --></button></div>
+    </div></div>
+  </div>
+</section>
+
+<section class="week" id="inbox"><div class="wrap g">
+  <div class="lft"><h2 class="rise">One list on Monday morning</h2><p class="lead2 rise">Every late invoice, most pressing first, each with a message ready to read. <span class="try">Open one and try it. <span class="keys">A, E, S and K do the same as the buttons.</span></span></p></div>
+  <div class="casts rise"><div class="win"><div class="bar1"><span class="wl"><!-- @include parts/logo.html --></span><b>Inbox</b><span>Clients</span><span>Settings</span><i>Fieldwork</i></div><div class="ib stack"></div></div></div>
+</div></section>
+
+<section class="answer" id="client"><div class="wrap" id="clientbox">
+  <div class="hd2"><h2 class="rise">What Dana sees, <br>and what you see</h2><div class="rise"><p class="lead2">Each message links to a page in your branding. When a client answers there, you hear about it straight away.</p><div class="turn"><button class="arrow back" aria-label="Previous answer"><!-- @include parts/back.html --></button><button class="arrow" aria-label="Next answer"><!-- @include parts/next.html --></button></div></div></div>
+  <div class="twin rise"><div class="casts"><div class="cp" aria-live="polite"></div></div><svg class="link" viewBox="0 0 120 24" aria-hidden="true"><path d="M2 12h112M105 4l9 8-9 8"/></svg><div class="casts"><div class="own" aria-live="polite"></div></div></div>
+</div></section>
+
+<section class="steps" id="steps"><div class="hold"><div class="wrap sg">
+  <div class="sl"><h2 class="rise">How it works</h2>
+    <ol class="stp">
+      <li class="on"><button type="button" aria-expanded="true">Connect Stripe</button><div><p><span>Folyu gets a read-only key. It can look at your invoices and customers, it can’t change anything, and you can revoke it any time.</span></p></div></li>
+      <li><button type="button" aria-expanded="false">Monday Money Inbox</button><div><p><span>Every Monday an email brings you to one list. Each late invoice has a message drafted and ready to read.</span></p></div></li>
+      <li><button type="button" aria-expanded="false">You approve</button><div><p><span>Read it, change what you like and approve it. It waits 15 minutes before it goes, so there’s still time to undo.</span></p></div></li>
+      <li><button type="button" aria-expanded="false">Clients pay</button><div><p><span>Each message links to a page in your branding. Clients pay through your own Stripe, pick a date, or tell you what’s wrong.</span></p></div></li>
+    </ol><div class="turn"><button class="arrow back" aria-label="Previous step"><!-- @include parts/back.html --></button><button class="arrow" aria-label="Next step"><!-- @include parts/next.html --></button></div></div>
+  <div class="stills">
+    <img class="on" src="@img/key-sun.webp" alt="A green metal key whose head is the Folyu dial."><img src="@img/tray-sun.webp" alt="A letter tray holding a page titled “4 invoices need you”."><img src="@img/stamp-sun.webp" alt="A rubber stamp with a dial for a handle, beside a follow-up stamped “Approved”."><img src="@img/receipt-sun.webp" alt="A curled paper receipt for invoice 1042, $6,800, paid February 5."></div>
+</div></div></section>
+
+<section class="cost" id="pricing"><div class="wrap pr">
+  <div class="hd2 mid"><h2 class="rise">What you pay, and when</h2><fieldset class="seg rise"><legend class="sr">Pay by</legend><label><input class="sr" type="radio" name="p2" value="month" checked><span>Monthly</span></label><label><input class="sr" type="radio" name="p2" value="year"><span>Yearly</span></label></fieldset></div>
+  <div class="stairs rise" aria-live="polite">
+    <div class="b0"><p><b>Free</b>{{trialDays}} days, no card needed <a class="btn" href="/sign-in"><span>Start free</span><!-- @include parts/knob.html --></a></p></div>
+    <div class="b1"><p><b class="num">{{founder}} <small>a month</small></b>For {{founderMonths}} months, if you’re one of the first {{founderPlaces}} workspaces</p></div>
+    <div class="b2"><p><b class="num">{{month}} <small>a month</small></b>After that, and for everyone else</p></div>
+    <div class="b3"><p><b class="num">{{year}} <small>a year</small></b>Saves {{yearSaves}} against paying monthly</p></div>
+  </div>
+  <ul class="all rise"><li><b>Monday Money Inbox</b>Most pressing invoice first</li><li><b>A dial for every client</b>VIP, Standard or Auto</li><li>{{voice}}</li><li><b>A page for your clients</b>Your logo, your colors</li><li><b>Test Mode</b>Messages come to you until you’re ready</li></ul>
+</div></section>
+
+<section class="ask" id="questions"><div class="wrap q2"><h2 class="rise">Before you connect anything</h2><div class="qa"><!-- @include parts/questions.html --></div></div></section>
+
+<div class="at" id="audit"></div>
+<section class="audit"><div class="wrap"><h2 class="sr">Get your free audit</h2><div class="sent rise"><!-- @include parts/audit-line.html --></div><p class="after rise">A person reads your list and replies within 24 hours, with the invoices in order and three messages drafted. You don’t have to connect Stripe.</p></div></section>
+</main>
+<div class="end dark"><!-- @include parts/footer.html --></div>
+<script type="module" src="@js"></script>
+<script type="module" src="@plain.js"></script>
+</body>
+</html>

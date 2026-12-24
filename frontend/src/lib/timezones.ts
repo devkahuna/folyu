@@ -1,0 +1,22 @@
+/** The zones a US agency is likely to need first, then a few more. Any valid zone is accepted. */
+export const TIMEZONES: { zone: string; name: string }[] = [
+  { zone: 'America/New_York', name: 'Eastern, New York' },
+  { zone: 'America/Chicago', name: 'Central, Chicago' },
+  { zone: 'America/Denver', name: 'Mountain, Denver' },
+  { zone: 'America/Phoenix', name: 'Arizona, Phoenix' },
+  { zone: 'America/Los_Angeles', name: 'Pacific, Los Angeles' },
+  { zone: 'America/Anchorage', name: 'Alaska, Anchorage' },
+  { zone: 'Pacific/Honolulu', name: 'Hawaii, Honolulu' },
+  { zone: 'America/Halifax', name: 'Atlantic, Halifax' },
+  { zone: 'America/Toronto', name: 'Toronto' },
+  { zone: 'America/Vancouver', name: 'Vancouver' },
+  { zone: 'Europe/London', name: 'London' },
+  { zone: 'Europe/Dublin', name: 'Dublin' },
+  { zone: 'Europe/Berlin', name: 'Berlin' },
+  { zone: 'Africa/Lagos', name: 'Lagos' },
+  { zone: 'Asia/Dubai', name: 'Dubai' },
+  { zone: 'Asia/Kolkata', name: 'Kolkata' },
+  { zone: 'Asia/Singapore', name: 'Singapore' },
+  { zone: 'Australia/Sydney', name: 'Sydney' },
+  { zone: 'Pacific/Auckland', name: 'Auckland' },
+]

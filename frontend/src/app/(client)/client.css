@@ -1,0 +1,50 @@
+/* What an agency's client sees. The agency's color, a plain system font, and nothing of ours (docs/design.md §2). */
+:root { color-scheme: light; --ink: #1a1a1a; --quiet: #55595e; --line: #cfd2d6; --ground: #f4f4f3; --fill: #1a1a1a; --text: #fff; --edge: #1a1a1a; --link: #1a1a1a; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+main { width: min(100%, 560px); margin: 0 auto; padding-bottom: 64px; }
+h1, h2, p, dl, dd, ul, fieldset, legend { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+.page { background: #fff; padding: 28px clamp(20px, 6vw, 36px) 36px; border: solid var(--line); border-width: 0 0 1px; }
+@media (min-width: 560px) { main { padding: 48px 20px 64px; } .page { border-width: 1px; border-radius: 14px; } }
+.brand { display: block; min-height: 40px; margin-bottom: 30px; font-size: 1.25rem; font-weight: 650; color: var(--link); overflow-wrap: anywhere; }
+.brand img { display: block; max-width: 220px; max-height: 64px; object-fit: contain; object-position: left center; }
+.about { color: var(--quiet); overflow-wrap: anywhere; }
+h1 { font-size: 1.625rem; line-height: 1.25; font-weight: 650; letter-spacing: -.015em; text-wrap: balance; }
+h2 { font-size: 1.125rem; line-height: 1.35; font-weight: 650; }
+.amount { margin: 2px 0 4px; font-size: clamp(2.25rem, 11vw, 2.75rem); line-height: 1.15; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.answer { margin: 24px 0 0; padding: 16px 18px; border-left: 4px solid var(--edge); background: var(--ground); }
+.answer h2 { margin-bottom: 4px; }
+.test { width: min(100%, 560px); margin: 0 auto; padding: 14px clamp(20px, 6vw, 36px); font-size: .9375rem; color: var(--quiet); }
+.choices { display: grid; gap: 10px; margin-top: 26px; }
+.choice, .choice > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 12px 18px; border-radius: 10px; font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+a.choice { background: var(--fill); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--edge); }
+details.choice { display: block; min-height: 0; padding: 0; box-shadow: inset 0 0 0 1.5px var(--line); cursor: auto; }
+details.choice[open] { box-shadow: inset 0 0 0 1.5px var(--edge); }
+.choice > summary { list-style: none; }
+.choice > summary::-webkit-details-marker { display: none; }
+.choice > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 0; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.choice[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.form { display: grid; gap: 16px; padding: 4px 18px 20px; font-weight: 400; }
+.days { display: grid; gap: 8px; }
+.day { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.day:has(:checked) { box-shadow: inset 0 0 0 2px var(--edge); }
+.day input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--edge); }
+/* Without :has() the field simply stays in view, so nobody is ever stuck */
+@supports selector(:has(*)) { .days:not(:has(#another:checked)) .other { display: none; } }
+label > span, legend { display: block; margin-bottom: 6px; font-weight: 600; }
+.day > span { margin: 0; font-weight: 400; }
+textarea, input[type=date] { width: 100%; min-height: 52px; padding: 12px 14px; border: 1.5px solid #83888f; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+textarea { min-height: 104px; resize: vertical; }
+.help { margin-bottom: 8px; font-size: .9375rem; color: var(--quiet); }
+.button:disabled { opacity: .6; cursor: progress; }
+.button { min-height: 52px; padding: 12px 22px; border: 0; border-radius: 10px; background: var(--fill); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--edge); font: inherit; font-weight: 600; cursor: pointer; }
+.problem { font-weight: 650; }
+.foot { margin-top: 26px; font-size: .9375rem; color: var(--quiet); }
+.link { color: var(--link); text-underline-offset: 3px; }
+.more { margin-top: 26px; }
+.more > summary { width: fit-content; padding: 10px 0; cursor: pointer; color: var(--quiet); }
+.more .choices { margin-top: 10px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+@media (hover: hover) { a.choice:hover, .button:hover { filter: brightness(.93); } details.choice:not([open]):hover, .day:hover { box-shadow: inset 0 0 0 1.5px var(--quiet); } }

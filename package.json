@@ -1,0 +1,50 @@
+{
+  "name": "folyu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": [
+    "frontend",
+    "backend",
+    "shared"
+  ],
+  "scripts": {
+    "stack": "tsx dev/stack.ts",
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "landing": "npm run landing -w frontend",
+    "brand": "tsx brand/apply.ts",
+    "typecheck": "tsc -p shared && tsc -p backend && tsc -p frontend && tsc -p .",
+    "test": "vitest run --config tests/vitest.config.ts --project unit",
+    "test:db": "vitest run --config tests/vitest.config.ts --project db",
+    "test:e2e": "playwright test --config tests/playwright.config.ts",
+    "db:generate": "npm run db:generate -w backend --",
+    "db:migrate": "tsx backend/scripts/migrate.ts",
+    "db:seed": "tsx backend/scripts/seed.ts",
+    "billing:setup": "tsx backend/scripts/billing-setup.ts",
+    "trigger:deploy": "npm run trigger:deploy -w backend",
+    "launch:check": "tsx backend/scripts/launch-check.ts",
+    "metrics": "tsx backend/scripts/metrics.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.63.0",
+    "@types/luxon": "^3.7.6",
+    "@types/node": "^24",
+    "drizzle-orm": "^0.45.4",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "luxon": "^3.7.2",
+    "postgres": "^4.3.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "@embedded-postgres/linux-x64": true
+  }
+}

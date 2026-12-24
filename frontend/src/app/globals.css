@@ -1,0 +1,232 @@
+@import "tailwindcss" source("..");
+
+/* Folyu's look. The values come from brand/folyu-tokens.css, how to use them from docs/design.md. */
+:root {
+  --background: #F3F0E7;
+  --foreground: #171E15;
+  --card: #FFFFFF;
+  --card-foreground: #171E15;
+  --popover: #FFFFFF;
+  --popover-foreground: #171E15;
+  --primary: #2C6617;
+  --primary-foreground: #FFFFFF;
+  --primary-hover: #235511;
+  --secondary: #E9E5D8;
+  --secondary-foreground: #171E15;
+  --muted: #EBE7DB;
+  --muted-foreground: #5D6358;
+  --accent: #E3EED9;
+  --accent-foreground: #171E15;
+  --destructive: #171E15;
+  --destructive-foreground: #FFFFFF;
+  --border: #D9D6CA;
+  --input: #868A7C;
+  --ring: #2C6617;
+  --radius: 0.625rem;
+  --deep: #1D3A14;
+  --pale: #B8D6A4;
+  --rest: #C1BEB1;
+  --final: #9D2E1C;
+  --final-wash: #FBE8E3;
+  --turn: cubic-bezier(.3, 0, .1, 1);
+  --out: cubic-bezier(.16, 1, .3, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-deep: var(--deep);
+  --color-pale: var(--pale);
+  --color-rest: var(--rest);
+  --color-final: var(--final);
+  --color-final-wash: var(--final-wash);
+
+  --radius-paper: 0.375rem;
+  --radius-field: 0.625rem;
+  --radius-sheet: 0.875rem;
+
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-letter: var(--font-newsreader), Georgia, serif;
+  --font-weight-friendly: 350;
+  --font-weight-standard: 500;
+  --font-weight-firm: 680;
+  --font-weight-final: 850;
+
+  --text-title: 2rem;
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.028em;
+  --text-title--font-weight: 560;
+  --text-amount: 2rem;
+  --text-amount--line-height: 1.2;
+  --text-amount--letter-spacing: -0.015em;
+  --text-amount--font-weight: 520;
+  --text-subtitle: 1.25rem;
+  --text-subtitle--line-height: 1.3;
+  --text-subtitle--letter-spacing: -0.01em;
+  --text-subtitle--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.45;
+  --text-draft: 1.25rem;
+  --text-draft--line-height: 1.5;
+}
+
+@layer base {
+  /* A list with one column never grows wider than the space it has, whatever is in it. `grid-cols-…` still wins. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; border-radius: 6px; }
+  h1:focus, h2:focus, [tabindex="-1"]:focus { outline: none; }
+  [hidden] { display: none !important; }
+  ::selection { background: var(--pale); color: var(--foreground); }
+}
+
+@layer components {
+  /* ── Buttons (docs/design.md §7) ─────────────────────────────────────────── */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 8px 16px; border-radius: 10px; font-weight: 600; line-height: 1.2; text-align: center; background: var(--card); color: var(--foreground); box-shadow: inset 0 0 0 1.5px var(--border); transition: background .15s, box-shadow .15s, transform .12s; touch-action: manipulation; user-select: none; }
+  .btn:active:not([aria-disabled=true], :disabled) { transform: scale(.975); }
+  .btn-main { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+  .btn-ink { background: var(--foreground); color: #fff; box-shadow: none; }
+  .btn:is(:disabled, [aria-disabled=true]) { opacity: .55; cursor: default; }
+  .link { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+  .link-quiet { text-decoration: underline; text-decoration-color: var(--rest); text-underline-offset: 4px; }
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; inset: -11px -6px; }
+  .arrow { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px currentColor; color: var(--foreground); transition: background .2s, color .2s, box-shadow .2s, transform .12s var(--turn); }
+  .arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (hover: hover) {
+    .btn:not(:disabled, [aria-disabled=true]):hover { box-shadow: inset 0 0 0 1.5px var(--foreground); }
+    .btn-main:not(:disabled, [aria-disabled=true]):hover { background: var(--primary-hover); box-shadow: none; }
+    .btn-ink:not(:disabled):hover { background: #000; box-shadow: none; }
+    .arrow:hover { background: var(--primary); color: #fff; box-shadow: none; }
+    .link:hover { color: var(--primary-hover); }
+    .link-quiet:hover { text-decoration-color: currentColor; }
+  }
+
+  /* The call button. The tile holds the Dial's pointer: at rest it points where the logo points, on hover it turns into an arrow. */
+  .call { position: relative; display: inline-flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 8px 8px 24px; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 600; font-size: 1.0625rem; letter-spacing: -.01em; text-align: left; line-height: 1.2; transition: background .2s, transform .12s var(--turn); touch-action: manipulation; }
+  .call i { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--primary); display: grid; place-items: center; transition: transform .22s var(--turn); }
+  .call svg { width: 40px; height: 40px; overflow: visible; }
+  .needle { transform: rotate(30deg); transition: transform .32s var(--turn); }
+  .needle path { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .needle .sh { stroke-dasharray: 12 40; stroke-dashoffset: -9; transition: stroke-dasharray .32s var(--turn), stroke-dashoffset .32s var(--turn); }
+  .needle .wg { stroke-dasharray: 8 40; stroke-dashoffset: 8.2; transition: stroke-dashoffset .2s var(--turn); }
+  .call:active:not(:disabled) { transform: scale(.98); }
+  .call:is(:disabled, [aria-disabled=true]) { opacity: .6; cursor: default; }
+  @media (hover: hover) { .call:not(:disabled):hover { background: var(--primary-hover); } }
+  :is(.call:not(:disabled):hover, .call:focus-visible) .needle { transform: rotate(90deg); }
+  :is(.call:not(:disabled):hover, .call:focus-visible) .sh { stroke-dasharray: 20 40; stroke-dashoffset: -1; }
+  :is(.call:not(:disabled):hover, .call:focus-visible) .wg { stroke-dashoffset: 0; transition-delay: .12s; }
+
+  kbd { font: 600 .75rem/1 var(--font-sans); padding: 4px 6px; border-radius: 5px; box-shadow: inset 0 0 0 1.25px var(--rest); color: var(--muted-foreground); }
+  .btn-main kbd { box-shadow: inset 0 0 0 1.25px rgb(255 255 255 / .5); color: #fff; }
+  @media (hover: none), (max-width: 639px) { kbd { display: none; } }
+
+  /* ── Sheets ─────────────────────────────────────────────────────────── */
+  .sheet { background: var(--card); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border); }
+  .sheet-open { box-shadow: inset 0 0 0 1.5px var(--foreground); }
+  .paper { background: var(--card); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--border); }
+
+  /* The hard shadow: one light, 32 degrees, longer the later the invoice (docs/design.md §4) */
+  .cast { --k: 1; --cx: calc(var(--len) * var(--k) * 1px); --cy: calc(var(--len) * var(--k) * .63px); position: relative; }
+  .cast { margin-bottom: var(--cy); } /* The shadow lands on the desk, not on the next sheet */
+  .cast > * { position: relative; z-index: 1; }
+  .cast::before { content: ""; position: absolute; z-index: 0; inset: 0 -80px -80px 0; pointer-events: none; background: linear-gradient(140deg, rgb(66 64 44 / .3) 20%, rgb(66 64 44 / .13)); filter: blur(1px); clip-path: polygon(6px 0, calc(100% - 80px) 0, calc(100% - 80px + var(--cx)) var(--cy), calc(100% - 80px + var(--cx)) calc(100% - 80px + var(--cy)), var(--cx) calc(100% - 80px + var(--cy)), 0 calc(100% - 80px - 6px)); animation: cast .26s var(--out); }
+  @keyframes cast { from { opacity: 0; clip-path: polygon(6px 0, calc(100% - 80px) 0, calc(100% - 80px) 0, calc(100% - 80px) calc(100% - 80px), 0 calc(100% - 80px), 0 calc(100% - 86px)); } }
+  @media (max-width: 639px) { .cast { --k: .37; } }
+
+  /* ── Pills ──────────────────────────────────────────────────────────── */
+  .pill { display: inline-block; padding: 3px 13px; border-radius: 99px; box-shadow: inset 0 0 0 1.25px var(--border); font-size: .9375rem; white-space: nowrap; }
+  .pill-final { color: var(--final); background: var(--final-wash); box-shadow: none; }
+  .tones { display: flex; flex-wrap: wrap; gap: 2px; }
+  .tones button { min-height: 44px; padding: 0 14px; border-radius: 99px; color: var(--muted-foreground); font-size: .9375rem; transition: background .15s, box-shadow .15s; }
+  .tones button[aria-pressed=true] { background: var(--accent); color: var(--foreground); }
+  .tones .is-final[aria-pressed=true] { background: var(--final-wash); color: var(--final); }
+  @media (hover: hover) { .tones button:not(:disabled):hover { box-shadow: inset 0 0 0 1.5px var(--rest); } }
+
+  /* ── Fields ─────────────────────────────────────────────────────────── */
+  .field { display: block; }
+  .field > .label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .field > .help { display: block; color: var(--muted-foreground); font-size: .9375rem; line-height: 1.45; margin-bottom: 8px; }
+  .input { width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--input); background: var(--card); color: var(--foreground); font-size: 1rem; line-height: 1.5; }
+  .input::placeholder { color: #757A6F; }
+  .input:focus-visible { outline-offset: 0; border-color: var(--ring); }
+  .input[aria-invalid=true] { border-color: var(--foreground); border-width: 2px; }
+  .input-tall { min-height: 56px; font-size: 1.125rem; }
+  select.input { appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23171E15' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 20px; }
+  .problem { font-weight: 600; margin-top: 8px; }
+
+  /* A switch is something you turn, so it's green when it's on. The word beside it says the same. */
+  .switch { position: relative; flex: none; width: 52px; height: 30px; border-radius: 99px; background: var(--input); transition: background .2s var(--turn); }
+  .switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s var(--turn); }
+  .switch::after { content: ""; position: absolute; inset: -8px; }
+  .switch[aria-checked=true] { background: var(--primary); }
+  .switch[aria-checked=true]::before { transform: translateX(22px); }
+  .check { flex: none; appearance: none; width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid var(--input); background: var(--card); display: grid; place-items: center; }
+  .check:checked { background: var(--primary); border-color: var(--primary); }
+  .check:checked::before { content: ""; width: 7px; height: 13px; margin-top: -3px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+
+  /* ── The Dial (docs/design.md §5) ────────────────────────────────────────── */
+  .dial { display: block; overflow: visible; }
+  .dial .knob { fill: var(--primary); }
+  .dial .pointer { fill: none; stroke: var(--background); stroke-width: 6.6; stroke-linecap: round; transition: transform .22s var(--turn); }
+  .on-sheet .dial .pointer { stroke: #fff; }
+  .dial .stop { fill: var(--rest); transition: fill .15s; }
+  .dial .stop.on { fill: var(--foreground); }
+  .dial-turn { position: relative; touch-action: none; cursor: grab; border-radius: 50%; }
+  .dial-turn.held { cursor: grabbing; }
+  .dial-turn.held .pointer { transition: none; }
+  .dial-box:has(input:focus-visible) .dial-turn { outline: 3px solid var(--ring); outline-offset: 4px; }
+  @media (hover: hover) { .dial-turn:hover .knob { fill: var(--primary-hover); } }
+
+  .arrive { animation: arrive .45s var(--out); }
+  @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+  .unfold { animation: unfold .26s var(--out); }
+  @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
+
+  .letter { font-family: var(--font-letter); font-size: 1.25rem; line-height: 1.5; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+  }
+}
+
+/* Only with `npm run stack`: the strip that says nothing here is real */
+body:has(> .local-strip) { display: flex; flex-direction: column; }
+.local-strip { order: -1; }
+
+/* Terms and privacy: long text, set for reading */
+@layer components {
+  .legal h1 { font-size: 2.5rem; line-height: 1.1; font-weight: 560; letter-spacing: -.03em; }
+  .legal h2 { margin: 44px 0 10px; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
+  .legal p { margin-top: 12px; }
+  .legal .lead { font-size: 1.1875rem; color: var(--muted-foreground); margin-bottom: 28px; }
+  .legal ul { display: grid; gap: 8px; margin-top: 12px; padding-left: 20px; list-style: disc; }
+  .legal li::marker { color: var(--rest); }
+  .legal main a, .legal p a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+  .legal b { font-weight: 600; }
+}
