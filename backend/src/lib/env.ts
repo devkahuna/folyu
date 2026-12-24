@@ -17,6 +17,8 @@ const schema = z.object({
   STRIPE_WEBHOOK_SECRET: text,
   RESEND_API_KEY: text,
   RESEND_WEBHOOK_SECRET: text,
+  /** Only on your own machine: where dev/ stands in for Resend. `npm run stack` sets it. */
+  RESEND_BASE_URL: text,
   FROM_ADDRESS: text,
   REPLY_DOMAIN: text,
   SUPPORT_EMAIL: text,
