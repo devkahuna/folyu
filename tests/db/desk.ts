@@ -26,6 +26,7 @@ export async function openWorld(): Promise<World> {
     FROM_ADDRESS: 'hello@mail.folyu.test',
     REPLY_DOMAIN: 'reply.folyu.test',
     APP_URL: 'https://app.folyu.test',
+    ADMIN_EMAILS: 'admin@folyu.test',
     ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent',
   })

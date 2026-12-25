@@ -196,6 +196,16 @@ export async function launchCheck() {
     if (!e.LEADS_TO && e.SUPPORT_EMAIL) good('Audit requests', `Go to ${e.SUPPORT_EMAIL}`)
     else if (e.LEADS_TO) good('Audit requests', `Go to ${e.LEADS_TO}`)
   })
+
+  await check('Admin', () => {
+    const emails = (e.ADMIN_EMAILS ?? '')
+      .split(',')
+      .map((email) => email.trim())
+      .filter(Boolean)
+    if (!emails.length) return wrong('Admin', 'Set ADMIN_EMAILS to the sign-in address you will use, so /admin opens for you')
+    if (emails.some((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return wrong('Admin', 'ADMIN_EMAILS must be email addresses, comma-separated')
+    good('Admin', `${emails.join(', ')} can open /admin`)
+  })
   return results
 }
 

@@ -23,6 +23,7 @@ const schema = z.object({
   REPLY_DOMAIN: text,
   SUPPORT_EMAIL: text,
   LEADS_TO: text,
+  ADMIN_EMAILS: text,
   COMPANY_LEGAL_NAME: text,
   COMPANY_ADDRESS: text,
   LLM_API_KEY: text,
@@ -57,11 +58,21 @@ export const isProduction = () => process.env.NODE_ENV === 'production' && !isLo
 
 export const appUrl = () => (env().APP_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 
+/** Who may open the internal admin view. A comma-separated list of sign-in addresses. */
+export const adminEmails = () =>
+  (env().ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+
+export const isAdminEmail = (email: string) => adminEmails().includes(email.trim().toLowerCase())
+
 /** What works with the settings we have. */
 export const features = () => {
   const e = env()
   return {
     signIn: Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+    admin: Boolean(e.ADMIN_EMAILS),
     google: e.GOOGLE_SIGN_IN === '1',
     email: Boolean(e.OUTBOX_API_KEY && e.FROM_ADDRESS),
     replies: Boolean(e.REPLY_DOMAIN && e.OUTBOX_WEBHOOK_SECRET),

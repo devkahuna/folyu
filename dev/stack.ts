@@ -88,6 +88,7 @@ const settings: Record<string, string> = {
   REPLY_DOMAIN: 'reply.folyu.example',
   SUPPORT_EMAIL: 'hello@folyu.example',
   LEADS_TO: 'hello@folyu.example',
+  ADMIN_EMAILS: 'admin@folyu.example',
   // Set to nothing on purpose, so no file with live settings can fill them in
   TRIGGER_SECRET_KEY: '',
   SENTRY_DSN: '',

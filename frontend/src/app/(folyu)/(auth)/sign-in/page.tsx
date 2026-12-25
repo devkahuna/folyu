@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { env, features, isLocalStack } from '@folyu/backend/env'
-import { afterSignIn, session } from '@/lib/session'
+import { afterSignIn, signedIn } from '@/lib/session'
 import { withGoogle } from './actions'
 import { SignInForm } from './form'
 
@@ -15,7 +15,7 @@ const NOTES: Record<string, string> = {
 
 /** Get in without a password. */
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  if (await session()) redirect(await afterSignIn())
+  if (await signedIn()) redirect(await afterSignIn())
   const query = await searchParams
   const note = Object.keys(NOTES).find((k) => query[k])
   return (
