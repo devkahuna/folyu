@@ -53,6 +53,7 @@ export default function PrivacyPage() {
 
       <h2>What we use it for</h2>
       <p>To show you which invoices need a message, write drafts, send the messages you approve or that a client’s Dial allows, show you what came in, answer you, and bill you. We don’t sell it, and we don’t use it for advertising.</p>
+      <p>Only the people who run Folyu can read across workspaces, to run the service and answer you. The admin view they use is read-only.</p>
       {on.model && <p>When a draft is written for you, a language model gets the facts of that invoice: the client’s and contact’s names, the invoice number, amount, dates, what it was for, how they usually pay, and your example emails and edits, as you wrote them. We never give it your Stripe key, your clients’ addresses or their replies.</p>}
 
       <h2>Who else handles it</h2>

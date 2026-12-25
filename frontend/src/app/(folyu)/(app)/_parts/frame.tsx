@@ -19,7 +19,7 @@ const useHere = () => {
   return (p: (typeof PLACES)[number]) => path.startsWith(p.href) || ('also' in p && path.startsWith(p.also))
 }
 
-export function TopBar({ company, email }: { company: string; email: string }) {
+export function TopBar({ company, email, admin }: { company: string; email: string; admin: boolean }) {
   const here = useHere()
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card">
@@ -34,13 +34,13 @@ export function TopBar({ company, email }: { company: string; email: string }) {
             </Link>
           ))}
         </nav>
-        <Account company={company} email={email} />
+        <Account company={company} email={email} admin={admin} />
       </div>
     </header>
   )
 }
 
-function Account({ company, email }: { company: string; email: string }) {
+function Account({ company, email, admin }: { company: string; email: string; admin: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null)
   const path = usePathname()
   const shut = () => ref.current?.removeAttribute('open')
@@ -76,6 +76,11 @@ function Account({ company, email }: { company: string; email: string }) {
           <Link href="/billing" className="flex min-h-11 items-center rounded-lg px-3 hover:bg-background">
             Plan and billing
           </Link>
+          {admin && (
+            <Link href="/admin" className="flex min-h-11 items-center rounded-lg px-3 hover:bg-background">
+              Folyu admin
+            </Link>
+          )}
           <form action={signOut}>
             <button type="submit" className="flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-background">
               Sign out

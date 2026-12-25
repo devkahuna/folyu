@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, linkIn, openDesk, test, world } from './helpers'
+import { expect, linkIn, openDesk, signIn, test, world } from './helpers'
 
 /** Every page on a desk and on a phone: no accessibility faults, nothing cut off at the side or lying over something else, a title that says what it's for. */
 const SIZES = [
@@ -101,5 +101,16 @@ test('every page is sound, on a desk and on a phone', async ({ page }) => {
       faults.push(...(await faultsOf(page, '/inbox', `${name}, with another card open`, () => desk.card('Kestrel'))))
       faults.push(...(await faultsOf(page, theirs[0]!, `${name}, with a form open`, () => page.getByText('Pick a date to pay').click())))
     })
+  await page.context().clearCookies()
+  await signIn(page, 'admin@folyu.example')
+  await expect(page).toHaveURL(/\/admin$/)
+  const workspace = (await page.locator('li', { hasText: desk.email }).locator('a[href^="/admin/"]').first().getAttribute('href'))!
+  for (const { name, width, height } of SIZES) {
+    await test.step(`${name}, admin`, async () => {
+      await page.setViewportSize({ width, height })
+      faults.push(...(await faultsOf(page, '/admin', name)))
+      faults.push(...(await faultsOf(page, workspace, name)))
+    })
+  }
   expect(faults).toEqual([])
 })
