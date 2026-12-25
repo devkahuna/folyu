@@ -45,7 +45,7 @@ The first start takes a minute or two. Then open two pages, side by side if you 
 
 In a cloud workspace, say where the browser finds it: `STACK_URL=https://… npm run stack`.
 
-It's a real Postgres and the real app. Only Stripe, the mail service and Supabase's sign-in server are played by `dev/`, and neither `frontend/` nor `backend/` knows it. Your data stays in `.local`. `npm run stack -- --fresh` starts again.
+It's a real Postgres and the real app. Only Stripe, Outbox Stack and Supabase's sign-in server are played by `dev/`, and neither `frontend/` nor `backend/` knows it. Your data stays in `.local`. `npm run stack -- --fresh` starts again.
 
 ## Commands
 
@@ -66,6 +66,7 @@ These work on the live settings in `.env.live`. Add `-- --local` to try them on 
 
 | | |
 |---|---|
+| `npm run deploy` | Puts the settings on Fly and deploys one machine |
 | `npm run launch:check` | Tries every key and says what's missing |
 | `npm run db:migrate` | Brings the database up to date. Before every deploy |
 | `npm run billing:setup` | Makes Folyu's prices and founder coupon in Stripe. Safe to repeat |
@@ -97,14 +98,6 @@ A restricted key with **Read** on Invoices, Customers and PaymentIntents, and no
 
 Edit `backend/src/db/schema.ts`, run `npm run db:generate -- --name what-changed`, and commit what it writes to `backend/migrations`. A new table also needs row-level security and grants, in a second migration (`npm run db:generate -- --custom --name what-changed-rules`). `tests/db/isolation.test.ts` fails until it has them.
 
-## Mail apps
+## Replies
 
-Two reply addresses are on every message: the owner's first, then Folyu's. Which apps answer both has to be tried by hand before launch (`docs/launch.md`, step 9). Write what you find here.
-
-| App | Replies to both? | Out-of-office ignored? |
-|---|---|---|
-| Gmail, web and phone | not tried yet | not tried yet |
-| Outlook, desktop and web | not tried yet | not tried yet |
-| Apple Mail, Mac and iPhone | not tried yet | not tried yet |
-
-If an app answers only the first address, the owner still gets the reply, but the chase doesn't pause by itself. They can pause it on the invoice's page.
+Every message carries Folyu's reply address for its invoice. A real reply comes back to Folyu, which pauses the chase and passes it to the reply address in Settings, with the client as Reply-To. Out-of-office and machine-sent replies aren't passed on. Outbox Stack doesn't pass on attachment contents; the forwarded email names the files.

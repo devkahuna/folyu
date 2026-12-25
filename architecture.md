@@ -16,9 +16,12 @@ folyu/
 ├─ backend/          everything that decides, saves, reads Stripe or sends: rules, database, jobs
 ├─ shared/           the few small things both need: money, dates, prices, types
 ├─ brand/            the one home of the logo, colors, fonts and pictures
-├─ dev/              plays Stripe, the mail service and sign-in, so Folyu runs on your machine without accounts
+├─ dev/              plays Stripe, Outbox Stack and sign-in, so Folyu runs on your machine without accounts
 ├─ tests/            unit/ for the rules, db/ for the use cases, e2e/ in a browser
 ├─ docs/             prd.md, design.md, launch.md, runbook.md
+├─ scripts/          deploy, and other one-off tools
+├─ Dockerfile        the image Fly.io builds
+├─ fly.toml          one 512 MB machine on Fly.io's Free plan
 ├─ README.md         run it in 15 minutes
 ├─ architecture.md   this file
 ├─ handover.md       take the project over
@@ -28,7 +31,7 @@ folyu/
 
 | Part | Uses | Where it runs |
 |---|---|---|
-| `frontend/` | `backend/`, `shared/` | Vercel: this is the site |
+| `frontend/` | `backend/`, `shared/` | Fly.io: this is the site |
 | `backend/` | `shared/` | Inside the site, and on Trigger.dev, where it runs the jobs |
 | `shared/` | nothing | Inside both |
 | `brand/`, `dev/`, `tests/`, `docs/` | whatever they need | Your machine, and the checks on GitHub. Nothing we ship imports them |
@@ -46,7 +49,7 @@ It's one repository with one lockfile and three npm workspaces. `npm install` at
               │                                                  │            ▲
               │ pages, server actions                            │ /p/… /stop │ email
               ▼                                                  ▼            │
- ┌────────────────────────────  Next.js on Vercel  ──────────────────────┐    │
+ ┌────────────────────────────  Next.js on Fly.io  ──────────────────────┐    │
  │  (site)            (app)              /p  /stop         /api          │    │
  │  landing, terms    inbox, clients…    client pages      webhooks,     │    │
  │                                                         export, health│    │
@@ -64,7 +67,7 @@ It's one repository with one lockfile and three npm workspaces. `npm install` at
         │ read only     │ drafts       │ send                 │               │
         ▼               ▼              ▼                      │               │
  ┌────────────┐  ┌────────────┐  ┌──────────────┐  replies,   │               │
- │ The OWNER'S│  │ A language │  │   Resend     │  bounces ───┘               │
+ │ The OWNER'S│  │ A language │  │ Outbox Stack │  bounces ───┘               │
  │ Stripe     │  │ model, any │  │ out and in   ├─────────────────────────────┘
  └────────────┘  └────────────┘  └──────────────┘
  ┌────────────┐
@@ -137,11 +140,11 @@ backend/
 │  ├─ integrations/      one module for each outside service
 │  │  ├─ owner-stripe.ts     the agency's Stripe. The only place its key is opened
 │  │  ├─ billing.ts          Folyu's own Stripe
-│  │  ├─ email/              Resend, and every email we write
+│  │  ├─ email/              Outbox Stack, and every email we write
 │  │  ├─ model.ts            drafts from a language model, from any provider
 │  │  ├─ accounts.ts         sign-in links and deleted accounts, at Supabase
 │  │  └─ sentry.ts           alerts
-│  ├─ http/              answers the webhooks of Resend and Stripe, and the health check
+│  ├─ http/              answers the webhooks of Outbox Stack and Stripe, and the health check
 │  ├─ jobs/              what runs on a schedule, as plain functions
 │  ├─ trigger/           a few lines each, handing jobs/ to Trigger.dev
 │  └─ lib/               the clock, settings, encryption, links, logs
@@ -212,7 +215,7 @@ A message is a `touch` row. There is one live message per invoice at most, and t
                  ▼                                                  │
   due ──────► draft ────── owner approves, or the Dial allows ───► queued ──claimed──► sending ──► sent
                │  ▲                                                 │  ▲                  │
-        snooze │  │ its date comes                     check fails  │  └── Resend is ─────┤
+        snooze │  │ its date comes                     check fails  │  └── Outbox Stack ──┤
                ▼  │                                                 ▼      down: retry    ▼
              snoozed              skip ──► skipped               aborted ◄──────── gave up, alert
 ```
@@ -235,8 +238,12 @@ A message is a `touch` row. There is one live message per invoice at most, and t
 |---|---|
 | Double click on Approve | The update only matches a row that is still a draft at the same version |
 | The job runs twice at once | A message is claimed with one update from `queued` to `sending`. The second job gets no row |
-| We crash after Resend accepted it, before saving | It's retried with the same idempotency key, which Resend ignores for 24 hours. After 23 hours we don't retry, we alert |
+| We crash after Outbox Stack accepted it, before saving | It's retried with the same idempotency key, which returns the original result. After 23 hours we don't retry, we alert |
 | Two drafts for one invoice | A unique index on live messages per invoice |
+
+### A reply comes back
+
+Every message's Reply-To is one address for its invoice: `r-<replyToken>@<REPLY_DOMAIN>`. Outbox Stack receives mail there and calls `/api/webhooks/outbox` with `email.received`. The handler checks the signature, deduplicates on `inbound_id`, ignores machine mail (Outbox Stack's `auto_reply` flag or our own check), pauses the invoice and passes the text to the owner's reply address with the client as Reply-To. The text isn't saved. Outbox Stack keeps the raw message for 30 days and doesn't forward attachment contents.
 
 ### Right before it goes
 
@@ -366,7 +373,7 @@ We store no card data, and what we publish claims no SOC 2.
 | Owner's Stripe | "We can't reach Stripe, so nothing will be sent until we can. Last checked at 8:40." | Nothing new. The Pay button falls back to the last link we have |
 | Stripe key revoked | The same place, with *Reconnect* | Nothing |
 | The model | Nothing. Templates take over | The template |
-| Resend | Messages stay queued and are retried | Late, never twice |
+| Outbox Stack | Messages stay queued and are retried | Late, never twice |
 | Trigger.dev | "Last checked" gets older, then a banner after an hour | Nothing |
 | Folyu's own billing | The billing page says so. Nothing else changes | No effect |
 
@@ -379,14 +386,14 @@ We store no card data, and what we publish claims no SOC 2.
 ```
  your machine                          every push                 production
  npm run stack   Postgres, sign-in,    typecheck                  npm run db:migrate
-                 pretend Stripe        unit, database, browser    Vercel deploys frontend/
+                 pretend Stripe        unit, database, browser    npm run deploy
                  and mailbox           npm run build              npm run trigger:deploy
                                        npm audit                  npm run launch:check
 ```
 
-- **Your machine** needs no accounts. `dev/` stands in for Stripe, Resend and Supabase's sign-in server, beside a real Postgres. Everything has one address: the app itself, and under `/world` a page where you play the clients, their mail, Stripe and time. On Linux the real sign-in server can take its place: `STACK_AUTH_BIN=/path/to/auth npm run stack`.
+- **Your machine** needs no accounts. `dev/` stands in for Stripe, Outbox Stack and Supabase's sign-in server, beside a real Postgres. Everything has one address: the app itself, and under `/world` a page where you play the clients, their mail, Stripe and time. On Linux the real sign-in server can take its place: `STACK_AUTH_BIN=/path/to/auth npm run stack`.
 - **Every push** runs `.github/workflows/checks.yml`.
-- **Vercel** needs one setting: *Root Directory* is `frontend`. It installs from the lockfile at the top and takes `backend/` and `shared/` along.
+- **Fly.io** builds `Dockerfile` from the repository root, so `backend/` and `shared/` come along, and runs one 512 MB machine in the personal organization. `npm run deploy` stages `.env.live` as secrets, passes the build-time settings, and runs `fly deploy --ha=false`.
 - **Order matters:** database first, then the site, then the jobs. Migrations only add, so the old version keeps working in between.
 - `npm run launch:check` tests every key and setting and says what's missing. `docs/launch.md` has every step.
 
@@ -445,8 +452,8 @@ We store no card data, and what we publish claims no SOC 2.
 - **Keys.** A key that can change anything is refused, and so is a test key in production.
 - **First sync.** It reads a year of paid invoices and takes the currency used most. Invoices in another currency are shown, but get no messages.
 - **Going live.** Invoices that are late that day count as late on day one, so their first message waits.
-- **Answers.** A promise can be 90 days away at most. A problem outweighs a later promise until the owner lifts it. A reply's text is never saved. If the owner wasn't on it, it's emailed to them.
-- **Sending.** After 23 hours of failed tries a message goes back to the owner, because the mail service forgets after 24 which ones it has had. An owner can lift a bounce, but not a stop the client asked for.
+- **Answers.** A promise can be 90 days away at most. A problem outweighs a later promise until the owner lifts it. A reply's text is never saved. Folyu passes it to the owner at the workspace's reply address.
+- **Sending.** After 23 hours of failed tries a message goes back to the owner, rather than risk sending it twice. An owner can lift a bounce, but not a stop the client asked for.
 - **Results.** "Came in this month" is what was paid after a message. "Expected in 30 days" is promised money, plus open invoices of clients with three or more past payments on the day they usually pay. Invoices with a problem don't count.
 - **Moving to Auto.** If the owner says no, the question comes back after two more good payments.
 - **Founder price.** A Stripe coupon with 50 places. If the last one goes while somebody is paying, they're offered $39 and see no error.

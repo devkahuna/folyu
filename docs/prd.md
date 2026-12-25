@@ -183,7 +183,7 @@ Once the backlog is cleared, this weekly view of cash coming in is the reason to
 3. The Monday Money Inbox, with approve, edit, snooze, skip, a tone slider, keyboard shortcuts and a Monday email.
 4. A sequence of messages: 3 days before the due date (optional, per client), then 3, 10, 21 and 35 days after. The owner can change the days. Overdue messages about one invoice stay at least 7 days apart.
 5. Drafts from the model, with templates as the fallback. The owner's edits are saved and shape later drafts.
-6. Email from Folyu's domain under the owner's name, with replies going to the owner. **A reply pauses the chase.** The undo window is 15 minutes and can be set from 0 to 120. Every message is logged.
+6. Email from Folyu's domain under the owner's name, with replies passed to the owner. **A reply pauses the chase.** The undo window is 15 minutes and can be set from 0 to 120. Every message is logged.
 7. The client page: pay, promise, paperwork, problem, stop. No login.
 8. The Dial per client, the amount limit, and the locks on firm and final messages.
 9. Test Mode, mute per client, skip per invoice.
@@ -195,7 +195,7 @@ Once the backlog is cleared, this weekly view of cash coming in is the reason to
 
 ### Should have: v1.1, before any paid marketing, in this order
 
-1. **Sending from the agency's own domain.** PaidBump already does this. Resend's $20 plan covers 10 domains, and 100 more cost another $20 a month.
+1. **Sending from the agency's own domain.** PaidBump already does this. Outbox Stack can already send from any verified domain, so the work is a screen for an agency to add its own.
 2. **Reading replies.** Sort each reply into promise, paperwork, problem, already paid or wrong person, pull out the date, and make a card. Invoice Butler, Bump and Trove already read replies, so this now comes before SMS.
 3. **SMS through Twilio,** only to clients who have agreed to texts. Start the US carrier registration during v1, because it takes time (§17).
 4. **Team seats** for a bookkeeper or assistant who can approve, and a Slack digest of Monday's queue.
@@ -238,7 +238,7 @@ Legal threats or attorney language, collections placement, credit reporting, con
 
 **F6 The client pays.** The chase stops, waiting drafts are cancelled, and the invoice shows which message came last before the payment. After a part payment, the next draft asks for the rest. Nothing is sent while a bank payment is still clearing, which for ACH can take [up to four business days](https://docs.stripe.com/payments/ach-direct-debit/accept-a-payment).
 
-**F7 The client replies, or asks us to stop.** The owner gets the reply in their own inbox, and Folyu's copy of it pauses the chase: "Dana replied. Paused until you decide." Out-of-office replies don't pause anything. "Stop reminders to this address" ends messages to that address and tells the owner, who can still write to the client themselves.
+**F7 The client replies, or asks us to stop.** Every message's Reply-To is Folyu's address for that invoice. Folyu receives the reply, pauses the chase ("Dana replied. Paused until you decide.") and passes the reply to the owner's inbox. Out-of-office replies don't pause anything and aren't passed on. "Stop reminders to this address" ends messages to that address and tells the owner, who can still write to the client themselves.
 
 ## 8. Functional requirements
 
@@ -412,7 +412,7 @@ Every table has `workspace_id` except `AuditLead`. Money is integer cents plus a
 - **Data and sign-in:** Supabase Postgres and Auth, with row-level security per workspace. Drizzle ORM.
 - **Jobs:** Trigger.dev, for sync, sending, promises that fall due and summaries. v1.0 left the choice open. Inngest's [free plan](https://www.inngest.com/pricing) allows 50,000 executions a month, a dispatcher that runs every minute with one step uses about 86,000, and the next plan is $99. [Trigger.dev's](https://trigger.dev/pricing) first paid plan is $10. No job runs inside a web request, and every job is safe to run twice.
 - **Model:** one module, `generateDraft(input)`, with structured output, a timeout and the template fallback, so the provider can be swapped in one place.
-- **Hosting:** Vercel, Supabase and Trigger.dev, all managed.
+- **Hosting:** Fly.io, Supabase and Trigger.dev, all managed.
 - **Watching it:** structured logs, Sentry, a view of failed jobs, and an uptime check on sync. Alert when over 2% of sends fail, sync is more than an hour old, or webhooks fail.
 
 ### Stripe, with a pasted key
@@ -435,10 +435,10 @@ Every table has `workspace_id` except `AuditLead`. Money is integer cents plus a
 
 ### Email
 
-- **Out:** Resend, from `mail.getfolyu.com`. Sender name: "{owner} ({company}) via Folyu". Open and click tracking stay off.
-- **Replies:** Reply-To carries two addresses, the owner's reply address first and then one per invoice at `reply.getfolyu.com`, shown under the agency's name. The email standard allows several, though some mail apps use only the first. So the owner never misses a reply, and Folyu pauses whenever its copy arrives. Resend [receives mail for any address on a domain](https://resend.com/docs/dashboard/receiving/introduction) and calls our webhook. Our database records that a reply came, and not what it says.
-- **No doubles:** Resend ignores a repeated idempotency key for [24 hours](https://resend.com/docs/dashboard/emails/idempotency-keys). The unique key in our own database covers the rest.
-- **Our own emails** to owners go through Resend as well. Marketing never goes out from the domain that sends client messages, and always has one-click unsubscribe.
+- **Out:** Outbox Stack, from `mail.getfolyu.com`. Sender name: "{owner} ({company}) via Folyu". Open and click tracking stay off.
+- **Replies:** Reply-To is one address per invoice at `reply.getfolyu.com`, and nothing else. Outbox Stack [receives mail for any address on a domain](https://outboxstack.app/docs/receiving) and calls our webhook with the message. Folyu skips replies whose `auto_reply` flag or own check says they are machine-sent, matches the reply token to the invoice, records that a reply came, and passes the text to the workspace's reply address with the client as Reply-To. The database never keeps the text. Outbox Stack keeps the raw message for 30 days and doesn't pass on attachment contents.
+- **No doubles:** Outbox Stack returns the same result for a repeated idempotency key. Our unique key in the database covers the rest. After 23 hours of not knowing, the message goes back to the owner rather than risk sending twice.
+- **Our own emails** to owners go through Outbox Stack as well. Marketing never goes out from the domain that sends client messages, and always has one-click unsubscribe.
 
 **Security, no exceptions.** Keys encrypted and decrypted only in the job that needs them. Row-level security on every table, and the service-role key only on the server. Rate limits on sign-in and the client page. Page links that cover one invoice and close with it. A full audit log. Owners can export their data and delete the workspace themselves, keys included. Never claim SOC 2 or HIPAA.
 
@@ -453,10 +453,10 @@ Every table has `workspace_id` except `AuditLead`. Money is integer cents plus a
 | Card fees | $1.70 | [Stripe](https://stripe.com/pricing): 2.9% + 30¢, plus 0.7% for Billing. Missing from v1.0 |
 | Jobs | about $0.50 | A sync every 15 minutes at about 4 seconds a run (assumption), at Trigger.dev's rates |
 | Drafts | about $0.30 | 30 drafts at 1 cent or less (assumption) |
-| Email | about $0.02 | 40 messages, at [Resend's](https://resend.com/pricing) $20 for 50,000 |
+| Email | about $0.00 | 40 messages, within [Outbox Stack's](https://outboxstack.app/pricing) free 3,000 a month; credit packs after that |
 | **Total** | **about $2.50** | **A margin of about 94% before fixed bills** |
 
-**Fixed bills** come to about $75 a month on entry paid plans: [Vercel](https://vercel.com/docs/plans/pro-plan) $20, [Supabase](https://supabase.com/pricing) $25, Resend $20 and Trigger.dev $10. v1.0 expected $0 to $50. Three paying customers cover them. With them included, the margin is about 86% at 25 customers, 90% at 55 and 92% at 100. Replace these estimates with real invoices every month.
+**Fixed bills** start at about $0 a month on the free plans: [Fly.io](https://fly.io/docs/about/free-plan/) gives $5 of usage once you add a card (one 512 MB machine is about $3.69), but going over it bills the whole month at the paid rate; [Supabase](https://supabase.com/pricing)'s Free plan has no backups; [Trigger.dev](https://trigger.dev/pricing)'s Free plan gives $5 of run credit and stops the jobs when it runs out; Outbox Stack's Free plan sends 3,000 emails a month, then sells credit packs. On entry paid plans they come to about $40 a month plus email credits: Supabase $25, Trigger.dev $10, Fly.io usage. v1.0 expected $0 to $40. Three paying customers cover them. With them included, the margin is about 89% at 25 customers, 92% at 55 and 93% at 100. Replace these estimates with real invoices every month.
 
 **Customers for $10,000 a month:** 257 at $39, 345 at $29, 527 at $19.
 
@@ -506,11 +506,11 @@ Owners' own Stripe accounts aren't affected, because Folyu only reads from them.
 
 - **Crowded market.** Seven direct rivals, and five of them have a free plan or cost under $20. Folyu has to win on how it treats clients (§2.4). Check their pages again before launch.
 - **Name.** The FOLYO trademark (§0). Get advice before spending on the name in public.
-- **Deliverability.** Sending from our domain in v1 risks spam folders and "who is this?" Counter it with the owner's name and reply address, low volume at first, and never a bought list. Move to agency domains in v1.1 before any marketing.
+- **Deliverability.** Sending from our domain in v1 risks spam folders and "who is this?" Counter it with the owner's name, the agency's postal address, low volume at first, and never a bought list. Move to agency domains in v1.1 before any marketing.
 - **Email law (US).** Email about an agreed transaction is [mostly exempt from CAN-SPAM](https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business), but the FTC reads that category narrowly, and penalties run up to $53,088 an email. So every message has an honest subject and sender, the agency's postal address, and a stop link that opens one page with one button. Link scanners open pages by themselves, so opening the page alone must not stop anything.
 - **SMS (v1.1).** US rules need consent and carrier registration (TCPA and A2P 10DLC). A phone number in Stripe isn't consent. Ask the owner to confirm it per client, and honour STOP.
-- **Data protection.** Stripe access is the most sensitive thing we hold. Write a plan for a leaked key. For EU clients, publish processor terms that list Resend, Supabase, Trigger.dev, Vercel and the model provider, and say plainly where data is stored.
-- **Platforms.** Stripe or Resend can change their rules. Keep providers behind one module each, and always allow CSV export.
+- **Data protection.** Stripe access is the most sensitive thing we hold. Write a plan for a leaked key. For EU clients, publish processor terms that list Outbox Stack, Supabase, Trigger.dev, Fly.io and the model provider, and say plainly where data is stored.
+- **Platforms.** Stripe or Outbox Stack can change their rules. Keep providers behind one module each, and always allow CSV export.
 - **Conduct.** Folyu isn't a collection agency or a law firm. Messages stay informative, with no threats of credit reporting, lawsuits or cut-off service. If an owner types one in, warn them, and log it if they send it anyway.
 - **One founder.** Helping owners connect Stripe is what limits growth at around 50 customers, so the setup screens have to carry that work. Set expectations with the founder cohort.
 
@@ -539,7 +539,7 @@ Building before §15 passes is the mistake the ideas brief warned about.
 
 ```
 You are building Folyu, a SaaS run by one founder. The spec is docs/prd.md and the brand kit is brand/. Read the PRD before writing code. If a prompt and the PRD disagree, stop and ask.
-Stack: Next.js (TypeScript, App Router), Tailwind v4 + shadcn/ui, Supabase (Postgres, Auth, RLS), Drizzle ORM, Trigger.dev for jobs, Resend for email out and in, Stripe SDK, one provider-neutral LLM module.
+Stack: Next.js (TypeScript, App Router), Tailwind v4 + shadcn/ui, Supabase (Postgres, Auth, RLS), Drizzle ORM, Trigger.dev for jobs, Outbox Stack for email out and in, Stripe SDK, one provider-neutral LLM module.
 Hard rules:
 (1) Build only the prompt's scope. No extra features, no mock data in committed code.
 (2) Every send to a client is idempotent and checked against Stripe right before it goes. Firm and Final messages NEVER send without the owner's approval. Enforce this in code, not in settings.
@@ -557,11 +557,11 @@ Design: brand/folyu-tokens.css and PRD §11. Green only for what the owner can d
 ### P01: Scaffold, design system and landing page
 
 ```
-Using P00: scaffold the Next.js app with Tailwind v4, shadcn/ui and a Supabase client. Document every variable in .env.example: DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, RESEND_WEBHOOK_SECRET, FROM_ADDRESS, REPLY_DOMAIN, LLM_API_KEY, ENCRYPTION_KEY, TRIGGER_SECRET_KEY.
+Using P00: scaffold the Next.js app with Tailwind v4, shadcn/ui and a Supabase client. Document every variable in .env.example: DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, OUTBOX_API_KEY, OUTBOX_WEBHOOK_SECRET, OUTBOX_BASE_URL, FROM_ADDRESS, REPLY_DOMAIN, LLM_API_KEY, ENCRYPTION_KEY, TRIGGER_SECRET_KEY.
 Install the brand: follow the steps at the top of brand/folyu-tokens.css, copy brand/web/* into app/, and use brand/logo/svg for the logo. Build the shared pieces: Button, Card, Badge, TonePill and Dial. The Dial has three stops at -15, 30 and 75 degrees from 12 o'clock (VIP, Standard, Auto), prints its setting beside it, works from the keyboard, and moves like brand/dial-demo.html.
 Build the landing page (PRD §11 screen 1): the headline "Get paid without becoming the collections department"; a Dial visitors can turn, with a list of the four messages after the due date that shows which go out and which wait, using PRD §9; the button "Audit my overdue Stripe list, free"; how it works in four steps (Connect Stripe, Monday Money Inbox, You approve, Clients pay); pricing ($39 a month, $29 for the first 50 workspaces) without naming rivals; and a footer with a postal address placeholder.
 The audit button opens a form that saves email, company and a rough overdue amount as an AuditLead, then promises a personal audit within 24 hours. Keep app routes out of search engines. Add Sentry and a structured logger.
-Acceptance: npm run dev works; the landing page works on a phone; the form saves a row; missing LLM or Resend keys don't crash any page; the Dial works with arrow keys and a screen reader.
+Acceptance: npm run dev works; the landing page works on a phone; the form saves a row; missing LLM or Outbox Stack keys don't crash any page; the Dial works with arrow keys and a screen reader.
 ```
 
 ### P02: Sign-in, workspaces, database and settings
@@ -631,17 +631,17 @@ Acceptance: a fixture draft with "we will report to credit bureaus" is rejected 
 ```
 Using P00 to P05: build the life of a Touch (draft, approved, queued, sending, sent, and snoozed, skipped or aborted) with optimistic locking, so a double click or a job that runs twice can't send twice.
 Dispatcher, a Trigger.dev job every minute: pick queued messages whose undo window has passed and that fall inside business hours. Undo works until a message goes out. Get the invoice from Stripe again and run checks 1 to 4 in PRD §9. If one applies, abort and log why. If Stripe can't be reached, leave the message queued and try later.
-Email through Resend, from FROM_ADDRESS, with tracking off:
+Email through Outbox Stack, from FROM_ADDRESS, with tracking off:
 - Sender name "{owner_name} ({company}) via Folyu".
-- Reply-To: the workspace's reply_to_email first, then "{company}" <r-{reply_token}@REPLY_DOMAIN>.
+- Reply-To: only r-{reply_token}@REPLY_DOMAIN, so every reply comes back to Folyu.
 - The text from the Touch, a link to the client page, and never a direct Stripe link.
 - Footer: the agency's postal address and "Stop reminders to this address" (P07 builds both pages).
-- Pass our idempotency_key to Resend as well.
+- Pass our idempotency_key to Outbox Stack as well.
 On success, save the provider's ID, set last_sent_at and move to the next step. A bounce or complaint adds a Suppression.
-Replies: receive Resend's inbound webhook at REPLY_DOMAIN, verify it, and match reply_token to the invoice. Skip automatic replies (Auto-Submitted header). For a real one, add a ClientEvent of type reply, set pause_reason, cancel queued messages, email the owner and show the card "Dana replied. Paused until you decide." with Carry on, Handled and Set a promise date. If the owner wasn't among the recipients, forward it to them. Record that a reply came, not its text, and never send it to the LLM.
+Replies: receive Outbox Stack's email.received webhook at REPLY_DOMAIN, verify it, and match the reply token in its To address to the invoice. Deduplicate on inbound_id. Skip mail that Outbox Stack's auto_reply flag or Folyu's own machine-mail check marks automatic. For a real one, add a ClientEvent of type reply, set pause_reason, cancel queued messages, and pass the text to the workspace's reply address with the client as Reply-To. Outbox Stack doesn't pass on attachment contents, so say what files came. Show the card "Dana replied. Paused until you decide." with Carry on, Handled and Set a promise date. Record that a reply came, not its text, and never send it to the LLM.
 Monday email: at the start of business hours each Monday, tell the owner "7 invoices need a nudge this week" with a link to the inbox. Send nothing when the inbox is empty.
 Test Mode: everything goes to the owner, marked as a test. Clients get nothing.
-Acceptance, with failures injected: a paid invoice aborts even when the job runs twice at once; an invoice with a processing payment aborts; undo inside the window prevents the send; an edited draft sends the edited text; hours, weekends and holidays hold across timezones; Test Mode sends no client email; a reply pauses and an automatic reply doesn't; a suppressed address gets nothing. By hand, reply from Gmail, Outlook and Apple Mail, and note in the README which ones address both.
+Acceptance, with failures injected: a paid invoice aborts even when the job runs twice at once; an invoice with a processing payment aborts; undo inside the window prevents the send; an edited draft sends the edited text; hours, weekends and holidays hold across timezones; Test Mode sends no client email; a reply pauses and an automatic reply doesn't; a suppressed address gets nothing. By hand, reply from Gmail, Outlook and Apple Mail, and check the forwarded reply reaches the owner.
 ```
 
 ### P07: Client page and promises
@@ -685,7 +685,7 @@ Acceptance: trial to paid and lapse to read-only both work in test mode; CSV tot
 
 ```
 Using P00 to P09: review security and reliability. Script a check that every table refuses other workspaces. Add rate limits on sign-in, the client page and the lead form. Search logs and the repo for secrets. Audit dependencies. Add error boundaries and Sentry alerts for sync older than an hour, a rise in failed sends and failed jobs. Add an uptime check and a note on Supabase backups. Build workspace deletion that removes keys, clients, invoices and tokens after the owner types DELETE.
-Write end-to-end tests for flows F1 to F7 in PRD §7 with Stripe and Resend in test mode: setup to first send; a paid invoice aborting; a processing payment aborting; promise and return; problem and restart; reply pausing; the stop link; Dial sends that never include Firm or Final; Test Mode isolation. Fix failures. Don't skip them.
+Write end-to-end tests for flows F1 to F7 in PRD §7 with Stripe and Outbox Stack in test mode: setup to first send; a paid invoice aborting; a processing payment aborting; promise and return; problem and restart; reply pausing; the stop link; Dial sends that never include Firm or Final; Test Mode isolation. Fix failures. Don't skip them.
 Write a README (setup, variables, Stripe permissions, job list), a RUNBOOK (leaked key, stuck queue, model or Stripe outage), and a launch checklist that shows where each measure in PRD §16 appears.
 Acceptance: all tests pass from a clean checkout; deleting a workspace leaves no rows and no keys; someone new can run the app from the README in under 15 minutes.
 ```
@@ -698,7 +698,7 @@ Acceptance: all tests pass from a clean checkout; deleting a workspace leaves no
 2. Register getfolyu.com and getfolyu.xyz.
 3. Decide where the company is registered and how Folyu gets paid (§14).
 4. Choose a pasted key or a Stripe App (§13). For the key, test the filled-in link and take screenshots of Stripe's current screens.
-5. Set up `mail.` and `reply.` on getfolyu.com in Resend. Choose a postal address for our own emails, and draft a terms page that lists the companies that handle data.
+5. Set up `mail.` and `reply.` on getfolyu.com in Outbox Stack. Choose a postal address for our own emails, and draft a terms page that lists the companies that handle data.
 6. Pick a model provider and turn off training on our data. Write the four templates whatever you pick.
 
 ## Appendix B: Questions the concierge test should answer

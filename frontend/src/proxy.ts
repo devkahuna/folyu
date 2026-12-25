@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { env } from '@folyu/backend/env'
 import { cookieOptions } from './lib/supabase'
 
 /** Runs before every page: keeps the sign-in fresh, and sets the rules for what a page may load. */
@@ -27,8 +28,9 @@ export async function proxy(request: NextRequest) {
   if (!landing) headers.set('Content-Security-Policy', policy(btoa(crypto.randomUUID()), process.env.NODE_ENV === 'development'))
 
   let response = NextResponse.next({ request: { headers } })
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  const e = env()
+  const url = e.NEXT_PUBLIC_SUPABASE_URL
+  const key = e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   const signedInPages = !landing && !/^\/(p|stop|api|terms|privacy)(\/|$)/.test(pathname)
   if (url && key && signedInPages && request.cookies.getAll().some((c) => c.name.startsWith('sb-'))) {
     const supabase = createServerClient(url, key, {

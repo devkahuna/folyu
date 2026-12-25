@@ -17,6 +17,7 @@
     "build": "npm run build -w frontend",
     "landing": "npm run landing -w frontend",
     "brand": "tsx brand/apply.ts",
+    "deploy": "tsx scripts/deploy.ts",
     "typecheck": "tsc -p shared && tsc -p backend && tsc -p frontend && tsc -p .",
     "test": "vitest run --config tests/vitest.config.ts --project unit",
     "test:db": "vitest run --config tests/vitest.config.ts --project db",

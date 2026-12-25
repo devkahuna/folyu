@@ -8,6 +8,8 @@ const local = process.env.LOCAL_STACK === '1'
 const root = join(import.meta.dirname, '..')
 
 const config: NextConfig = {
+  // Fly's Docker image wants the small standalone server. `npm run build` on a machine keeps `next start` for the tests.
+  ...(process.env.NEXT_STANDALONE === '1' ? { output: 'standalone' as const } : {}),
   outputFileTracingRoot: root,
   turbopack: { root },
   poweredByHeader: false,

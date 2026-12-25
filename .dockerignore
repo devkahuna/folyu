@@ -1,0 +1,21 @@
+# Installed or built on this machine, and made again in the image
+node_modules
+**/node_modules
+.next
+**/.next
+frontend/public/landing
+**/__pycache__
+
+# This machine's data and real settings. The Dockerfile gets what it needs as build arguments or build secrets.
+.git
+.gitignore
+.local
+.trigger
+test-results
+playwright-report
+archive
+.env
+.env.*
+
+# Not needed to build or run the site
+brand/source/photos/work
