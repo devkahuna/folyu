@@ -22,7 +22,8 @@ test('The Dial: on Auto the first two go out by themselves, firm and final never
   })
 
   await test.step('five weeks', async () => {
-    await world.days(6)
+    // A holiday can push the first nudge and its end-of-day list a little later. Eight days still leaves the second one due.
+    await world.days(8)
     expect(await world.mail(priya)).toHaveLength(1)
     expect(await world.mail('dana@acme-dial.example')).toHaveLength(0) // VIP
     expect(await desk.toMe(/went out on (its|their) own today/)).toHaveLength(1)
