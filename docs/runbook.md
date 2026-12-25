@@ -1,6 +1,6 @@
 # When something breaks
 
-Start with `https://your-address/api/health`. It says whether the database answers, how many syncs are over an hour old, how many messages are stuck, and how many sends failed in the last day. It names nobody.
+Start with `https://getfolyu.xyz/api/health`. It says whether the database answers, how many syncs are over an hour old, how many messages are stuck, and how many sends failed in the last day. It names nobody.
 
 **Stop everything first?** If messages are going out wrong, stop them and think afterwards:
 

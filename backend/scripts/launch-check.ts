@@ -31,7 +31,7 @@ const domainOf = (address: string) => address.split('@').at(-1)!.replace(/>$/, '
 
 export async function launchCheck() {
   await check('The app’s address', () => {
-    if (!e.APP_URL) return wrong('The app’s address', 'Set APP_URL, like https://getfolyu.com')
+    if (!e.APP_URL) return wrong('The app’s address', 'Set APP_URL, like https://getfolyu.xyz')
     const url = new URL(e.APP_URL)
     if (url.protocol !== 'https:' && url.hostname !== 'localhost') return wrong('The app’s address', 'APP_URL has to start with https://')
     good('The app’s address', url.origin)
@@ -91,37 +91,35 @@ export async function launchCheck() {
   await check('Email out', async () => {
     const gaps = missing(['OUTBOX_API_KEY', 'FROM_ADDRESS'])
     if (gaps.length) return wrong('Email out', `Set ${gaps.join(', ')}`)
-    if (e.OUTBOX_API_KEY!.startsWith('mk_test_')) return wrong('Email out', 'This is a test key, so nothing is delivered. Make a live, Full access key in Outbox Stack: Developers')
+    if (e.OUTBOX_API_KEY!.startsWith('mk_test_')) return wrong('Email out', 'This is a test key, so nothing is delivered. Make a live, Sending only key in Outbox Stack: Developers')
     const base = (e.OUTBOX_BASE_URL ?? 'https://outboxstack.app').replace(/\/$/, '')
-    const auth = { headers: { authorization: `Bearer ${e.OUTBOX_API_KEY}` }, signal: AbortSignal.timeout(15_000) }
-    const settings = await fetch(`${base}/v1/org`, auth)
-    if (settings.status === 401) return wrong('Email out', 'Outbox Stack refuses the key. Copy it again from Developers')
-    if (settings.status === 403) return wrong('Email out', 'This key can’t read the workspace. Make a Full access key in Outbox Stack: Developers')
-    if (!settings.ok) return wrong('Email out', `Outbox Stack answered ${settings.status} for the key`)
-    const { engagementTracking } = (await settings.json()) as { engagementTracking?: boolean }
-    if (engagementTracking !== false) return wrong('Email out', 'Switch open and click tracking off in Outbox Stack: Settings. Our privacy page says we don’t track')
+    const get = (path: string) => fetch(`${base}${path}`, { headers: { authorization: `Bearer ${e.OUTBOX_API_KEY}` }, signal: AbortSignal.timeout(15_000) })
+    const listed = await get('/v1/messages?limit=1')
+    if (listed.status === 401) return wrong('Email out', 'Outbox Stack refuses the key. Copy it again from Developers')
+    if (listed.status === 403) return wrong('Email out', 'This key can’t list messages. Use the Sending only key from Outbox Stack: Developers')
+    if (!listed.ok) return wrong('Email out', `Outbox Stack answered ${listed.status} for the key`)
+    // The app should hold a Sending only key. If the workspace endpoint answers, this one can change the workspace.
+    if ((await get('/v1/org')).ok) return wrong('Email out', 'This key can change the workspace. Use a Sending only key for OUTBOX_API_KEY; keep the Full access key for setup only')
     const from = domainOf(e.FROM_ADDRESS!)
-    good('Email out', `The key works, and open and click tracking is off. Confirm ${from} is verified and the sender approved in Outbox Stack: Domains`)
+    good('Email out', `The sending key works. Confirm ${from} is verified, the sender is approved, and open and click tracking is off in Outbox Stack: Domains and Settings`)
 
     const reply = e.REPLY_DOMAIN?.toLowerCase()
     if (!reply) wrong('Replies', 'Set REPLY_DOMAIN, or a client’s reply can’t pause anything')
     else {
-      const mx = await resolveMx(reply).catch(() => [])
-      const listed = await fetch(`${base}/v1/inbound/domains`, auth)
-      const domains = listed.ok ? (((await listed.json()) as { domains?: { hostname: string; status: string; records: { name: string; value: string; priority: number; found: boolean }[] }[] }).domains ?? []) : []
-      const host = domains.find((d) => d.hostname.toLowerCase() === reply)
-      if (listed.status === 403) {
-        if (!mx.length) wrong('Replies', `${reply} has no MX record yet. Add the one Outbox Stack shows`)
-        else good('Replies', `${reply} has an MX record. Check receiving in Outbox Stack: Domains`)
-      } else if (!listed.ok) wrong('Replies', `Outbox Stack answered ${listed.status} when asked about receiving`)
-      else if (!host) wrong('Replies', `Add ${reply} under Domains in Outbox Stack, choose Receive replies, and add the MX record it shows`)
-      else if (!mx.length) wrong('Replies', `${reply} has no MX record yet. Add ${host.records.map((r) => `${r.name} → ${r.value}`).join(', ') || 'the MX record Outbox Stack shows'}`)
-      else if (host.status !== 'active') wrong('Replies', `${reply} is still waiting for its MX record. Add it, then check again in Outbox Stack`)
-      else good('Replies', `${reply} takes mail through Outbox Stack`)
+      const server = 'inbound-smtp.eu-west-2.amazonaws.com'
+      const root = reply.split('.').slice(-2).join('.')
+      const [mx, rootMx] = [await resolveMx(reply).catch(() => []), await resolveMx(root).catch(() => [])]
+      const outbox = (r: { exchange: string }) => r.exchange.replace(/\.$/, '').toLowerCase() === server
+      const record = mx.find(outbox)
+      if (!mx.length) wrong('Replies', `${reply} has no MX record yet. Add ${server}, priority 10`)
+      else if (!record) wrong('Replies', `${reply}’s MX record doesn’t point at Outbox Stack. It should be ${server}, priority 10`)
+      else if (record.priority !== 10) wrong('Replies', `${reply}’s MX record has priority ${record.priority}; it should be 10`)
+      else if (rootMx.some(outbox)) wrong('Replies', `The root domain’s MX records point at Outbox Stack, which would stop your own mail. Keep the root MX at your mailbox and use ${reply} for replies`)
+      else good('Replies', `${reply} takes mail through Outbox Stack, and the root domain’s MX records don’t point there`)
     }
 
     if (!e.OUTBOX_WEBHOOK_SECRET?.startsWith('whsec_')) wrong('Email webhook', 'Set OUTBOX_WEBHOOK_SECRET to the webhook’s signing secret (whsec_…)')
-    else good('Email webhook', `A signing secret is set. Point ${e.APP_URL ?? 'your address'}/api/webhooks/outbox at Outbox Stack and send it: email.received, message.bounced, message.complained, message.suppressed, message.failed`)
+    else good('Email webhook', `A signing secret is set. Point ${e.APP_URL ?? 'https://getfolyu.xyz'}/api/webhooks/outbox at Outbox Stack and send it: email.received, message.bounced, message.complained, message.suppressed, message.failed`)
   })
 
   await check('Email trust', async () => {

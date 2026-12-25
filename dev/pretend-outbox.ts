@@ -101,7 +101,7 @@ export class PretendOutbox {
       if (this.trouble === 'lose') return response.destroy()
       return reply(202, { id, status: 'queued', duplicate: false, recipients })
     }
-    if (request.method === 'GET' && path === '/v1/org') return reply(200, { engagementTracking: false })
+    if (request.method === 'GET' && path === '/v1/org') return reply(403, { error: 'This key cannot do this', code: 'forbidden', request_id: 'req_pretend' })
     if (request.method === 'GET' && path === '/v1/inbound/domains') {
       const host = this.options.replyDomain
       return reply(200, { domains: host ? [{ id: 'pretend', hostname: host, domain: host.split('.').slice(-2).join('.'), status: 'active', mx_checked_at: now().toISOString(), last_received_at: null, created_at: now().toISOString(), records: [{ type: 'MX', name: host, value: 'inbound-smtp.eu-west-2.amazonaws.com', priority: 10, found: true }] }] : [] })

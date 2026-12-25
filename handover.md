@@ -6,7 +6,7 @@ For whoever takes Folyu over. It says where things stand, what's been decided, w
 
 **Folyu** reads an agency's late Stripe invoices, writes a follow-up for each one, and sends it once the owner approves. A Dial on each client (VIP, Standard, Auto) says how much may go out without them. Agencies pay $39 a month.
 
-Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every check passes. The email and hosting swap to Outbox Stack and Fly.io is in. **It isn't live, and it has never touched a real Stripe account, a real inbox or a real host.** No outside account has been opened yet.
+Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every check passes. The email and hosting swap to Outbox Stack and Fly.io is in. **It isn't live, and it has never touched a real Stripe account, a real inbox or a real host.** The domain is bought and the Outbox Stack account exists; the owner is setting up its domains, receiving, tracking and keys.
 
 | | State |
 |---|---|
@@ -18,7 +18,7 @@ Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every
 | Billing | Built, off until Folyu has its own Stripe account. Until then it's free, and trials don't run out |
 | Sign-in with Google, alerts in Sentry | Built, off until they're set up |
 | Terms and privacy pages | Written. No lawyer has read them |
-| Hosting, domain, email domains | Fly.io and Outbox Stack are wired in. No accounts yet: [`docs/launch.md`](docs/launch.md) |
+| Hosting, domain, email domains | Fly.io and Outbox Stack are wired in. getfolyu.xyz is bought and the Outbox Stack account exists; the rest of the accounts are still to open: [`docs/launch.md`](docs/launch.md) |
 | The two weeks with real owners that the PRD asks for before building (§15) | No record that it was done |
 | Version 1.1: the agency's own sending domain, reading replies, SMS, team seats | Not started |
 
@@ -35,7 +35,7 @@ Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every
 Step 9 of the launch guide has these as a list to tick off:
 
 - Connecting a live Stripe key. The link that opens Stripe's key page filled in isn't documented by Stripe.
-- Real sending, and replies from Gmail, Outlook and Apple Mail. Each message carries one reply address, on `reply.` under the sending domain. Folyu receives the reply, pauses the chase and passes it to the owner's reply address. Outbox Stack's sender review takes about one working day after the domain is verified.
+- Real sending, and replies from Gmail, Outlook and Apple Mail. Each message carries one reply address, `r-<token>@reply.getfolyu.xyz`. Folyu receives the reply, pauses the chase and passes it to the owner's reply address. Outbox Stack's sender review takes about one working day after the domain is verified.
 - The jobs on Trigger.dev, the database behind Supabase's pooler, the site on Fly.io, and the checks on GitHub.
 - Restoring a backup, or a weekly `pg_dump` while Supabase's Free plan is in use.
 
@@ -52,9 +52,9 @@ Please don't reopen these by accident. The reasons are in the PRD, the brand gui
 - **Green is for what the owner can do.** Amounts are always ink. There's no dark theme.
 - **The name is Folyu,** confirmed by the owner on 23 December 2026. FOLYO, one letter away and registered in the US for cloud software, isn't it. No trademark search was done: USPTO's search API refused, so a lawyer should still look at the name and the dial before launch.
 - **The company is registered in Nigeria,** decided on 23 December 2026. Stripe lists Nigeria as an "Extended network" country and points to Paystack, so a Nigerian company can't open a standard Stripe account. PRD §14 has the two routes: a US company through Stripe Atlas, or Paddle as the seller. Owners' own Stripe accounts aren't affected, because Folyu only reads from them.
-- **The email provider is Outbox Stack,** replacing Resend. Reply-To is one address per message, `r-<token>@reply.<domain>`: Outbox Stack rejects a list. Folyu receives real replies in the `email.received` webhook, skips anything their `auto_reply` flag or our own check marks machine-sent, pauses the chase and passes the reply to the owner's reply address. The event carries the text, so there is no fetching; deduplicate on `inbound_id`. The Free plan is 3,000 emails a month at 150 a day, then naira credit packs. Sender review takes about one working day after domain verification; test keys work before approval. Open and click tracking must stay off. The vendor guide is at https://outboxstack.app/docs/receiving.
+- **The email provider is Outbox Stack,** replacing Resend. Reply-To is one address per message, `r-<token>@reply.getfolyu.xyz`: Outbox Stack rejects a list. Folyu receives real replies in the `email.received` webhook, skips anything their `auto_reply` flag or our own check marks machine-sent, pauses the chase and passes the reply to the owner's reply address. The event carries the text, so there is no fetching; deduplicate on `inbound_id`. The app uses a Sending only key; keep the Full access key for setup only. The Free plan is 3,000 emails a month at 150 a day, then naira credit packs. Sender review takes about one working day after domain verification; test keys work before approval. Open and click tracking must stay off. The vendor guide is at https://outboxstack.app/docs/receiving.
 - **The site runs on Fly.io,** replacing Vercel, whose Free plan bans commercial use. The Free plan is the personal organization only, gives $5 of usage a month once a card is added, and one 512 MB machine is about $3.69: stay under $5 or the whole month bills from zero. `npm run deploy` runs `fly deploy --ha=false` with the settings from `.env.live`.
-- **The first month or two costs about $1.50: the domain.** Supabase's Free plan has no backups, so run a weekly `pg_dump`; it pauses after a week without activity, and the per-minute jobs keep it awake. Trigger.dev's Free plan gives $5 of run credit and stops the jobs when it runs out, so watch it weekly. Outbox Stack, Fly.io and Sentry's optional plan are free within their limits. The domain is the owner's call: getfolyu.xyz is $1.30 for the first year and is the current plan; getfolyu.com was free at about $10 a year. `.xyz` carries a deliverability risk (PRD §17).
+- **The first month or two costs about $1.50: the domain,** getfolyu.xyz, already registered. Supabase's Free plan has no backups, so run a weekly `pg_dump`; it pauses after a week without activity, and the per-minute jobs keep it awake. Trigger.dev's Free plan gives $5 of run credit and stops the jobs when it runs out, so watch it weekly. Outbox Stack, Fly.io and Sentry's optional plan are free within their limits. The root domain's MX records must never point at Outbox Stack: `mail.` and `reply.` are dedicated to it. `.xyz` carries a deliverability risk (PRD §17).
 
 ## Still open
 
@@ -68,7 +68,7 @@ These belong to Folyu's owner. The build works with the assumption on the right 
 | The headline. The front page says "Follow up on late invoices without becoming the collections department". The brand guide (page 15) and PRD P01 still say "Get paid without…", which is close to a rival's | The front page's |
 | May the logo move on the website? The brand guide says no (pages 5 and 8), and the front page does it | It moves |
 
-Also still the owner's: the billing route (Stripe Atlas or Paddle), a lawyer on the name and the terms, the domain purchase, and PRD §15's two weeks with real owners.
+Also still the owner's: the billing route (Stripe Atlas or Paddle), a lawyer on the name and the terms, and PRD §15's two weeks with real owners.
 
 ## What will surprise you
 
@@ -115,15 +115,15 @@ These were measured, are unfixed, and none block.
 
 ## Accounts
 
-None exist yet. Fill in who holds each one as it's made. Passwords and keys go in a password manager, never in here.
+The domain is bought and the Outbox Stack account exists; the owner is doing Outbox Stack's dashboard setup. Fill in who holds the rest as they are made. Passwords and keys go in a password manager, never in here.
 
 | Account | What for | Who has it |
 |---|---|---|
-| Domain (getfolyu.xyz is $1.30 the first year; getfolyu.com about $10) | Everything hangs on it | |
+| Domain: getfolyu.xyz | Everything hangs on it | Owner |
 | GitHub | The code and its checks | |
 | Fly.io | The site | |
 | Supabase | The database and sign-in | |
-| Outbox Stack | Email, out and in | |
+| Outbox Stack | Email, out and in | Owner |
 | Trigger.dev | The jobs | |
 | Stripe, Folyu's own | Being paid by agencies | |
 | A model provider | Drafts in the owner's voice | |

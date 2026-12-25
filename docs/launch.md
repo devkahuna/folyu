@@ -2,7 +2,7 @@
 
 The site and the jobs are built, and tested against stand-ins for Stripe, email and sign-in. What's left needs your name, your money or your accounts. Do it in this order. `npm run launch:check` tells you at any moment what's still missing.
 
-**What it costs:** about $1.50 for the first year with getfolyu.xyz, and nothing else at first. Fly.io's Free plan gives $5 of usage a month once you add a card (one 512 MB machine is about $3.69), but go over it and the whole month bills at the paid rate. Supabase's Free plan has no backups; Trigger.dev's Free plan gives $5 of run credit and stops the jobs when it runs out; Outbox Stack's Free plan sends 3,000 emails a month at 150 a day, then credit packs. PRD §14 has the sums.
+**What it costs:** the `getfolyu.xyz` domain is registered, for about $1.50 the first year, and nothing else at first. Fly.io's Free plan gives $5 of usage a month once you add a card (one 512 MB machine is about $3.69), but go over it and the whole month bills at the paid rate. Supabase's Free plan has no backups; Trigger.dev's Free plan gives $5 of run credit and stops the jobs when it runs out; Outbox Stack's Free plan sends 3,000 emails a month at 150 a day, then credit packs. PRD §14 has the sums.
 
 ---
 
@@ -11,9 +11,8 @@ The site and the jobs are built, and tested against stand-ins for Stripe, email 
 | | Why it can't wait |
 |---|---|
 | **Ask a trademark lawyer about the name.** FOLYO, one letter away, is registered in the US for cloud software (number 8294046). Ask about the dial in the logo at the same time | Changing the name costs little now and a lot once agencies know it |
-| **Register the domain.** getfolyu.xyz is $1.30 the first year and is the current plan; getfolyu.com is about $10 a year if it's still free. A `.xyz` address carries a deliverability risk (PRD §17) | Everything below hangs on it |
 | **Have a lawyer read the terms and the privacy page** (`/terms`, `/privacy`), and check that you can keep the promises listed below | They describe what the app really does, but I'm not a lawyer |
-| **Choose where your company is registered** | Only for charging money. Folyu runs without it: everything is free and trials don't end until billing is on |
+| **Choose the billing route:** a US company through Stripe Atlas, or Paddle as the seller | Only for charging money. Folyu runs without it: everything is free and trials don't end until billing is on |
 
 **What the site promises in your name:**
 
@@ -49,10 +48,10 @@ cp .env.example .env.live
 
 `.env.live` never goes to GitHub. Fill it in as you go through the next steps. Two values you can set now:
 
-- `APP_URL`: `https://getfolyu.com`, or whatever you registered.
+- `APP_URL`: `https://getfolyu.xyz`.
 - `ENCRYPTION_KEY`: run `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` and paste what it prints. **Keep a copy in your password manager.** Without it no agency's Stripe key can be opened, and everyone has to connect again.
 
-And who you are: `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `SUPPORT_EMAIL`. US email law wants a real postal address in our own emails too. A PO box is fine. Requests from the form on the front page are emailed to `SUPPORT_EMAIL`, or to `LEADS_TO` if you set it.
+And who you are: `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `SUPPORT_EMAIL` and `LEADS_TO`. Use `admin@getfolyu.xyz` for the last two; the owner forwards that mailbox to their own inbox. US email law wants a real postal address in our own emails too. A PO box is fine. Requests from the form on the front page are emailed to `LEADS_TO`, or else `SUPPORT_EMAIL`.
 
 ## 4. Supabase: the database and sign-in
 
@@ -60,19 +59,19 @@ And who you are: `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `SUPPORT_EMAIL`. US em
 2. **Connect** (top of the page), **Transaction pooler**: copy it to `DATABASE_URL` and put your database password in. Characters like `&`, `#` or `?` in the password have to be percent-encoded, so a password of letters and digits is easiest.
 3. **Settings, API Keys:** copy the project URL, the publishable key and the secret key.
 4. Leave *Allow new users to sign up* on. You don't have to set up Supabase's own email: Folyu sends the links itself.
-5. *Optional, Google sign-in:* switch Google on under **Authentication**, add `https://your-domain/sign-in/google` to the redirect URLs, and set `GOOGLE_SIGN_IN=1`.
+5. *Optional, Google sign-in:* switch Google on under **Authentication**, add `https://getfolyu.xyz/sign-in/google` to the redirect URLs, and set `GOOGLE_SIGN_IN=1`.
 
 Then: `npm run db:migrate`
 
 ## 5. Outbox Stack: email
 
-1. Sign up and open **Developers**. Make a key. A **Test** key (it starts `mk_test_`) works before the sender is approved but delivers nothing, so use one while building; swap in a live, **Full access** key for launch. `npm run launch:check` refuses a test key.
-2. Under **Domains**, add `mail.your-domain` for sending and add the DNS records it shows. Wait until it is verified. Outbox Stack reviews a new sender in about one working day after that.
+1. The app sends with a **Sending only** key from **Developers**; put it in `OUTBOX_API_KEY`. Keep the **Full access** key for this dashboard setup only, not in `.env.live`. A **Test** key (it starts `mk_test_`) works before the sender is approved but delivers nothing. `npm run launch:check` refuses a test key and a full-access key.
+2. Under **Domains**, add `mail.getfolyu.xyz` for sending and add the DNS records it shows. Wait until it is verified. Outbox Stack reviews a new sender in about one working day after that.
 3. In the sending settings, switch **open and click tracking off**. The privacy page says we don't track.
-4. Add `reply.your-domain` as a receiving hostname (**Receive replies**) and add the MX record Outbox Stack shows. Don't point your main domain's MX records at it: your own mail would stop arriving.
-5. Add a TXT record yourself. Name: `_dmarc.your-domain`. Value: `v=DMARC1; p=none; rua=mailto:you@your-domain`. Gmail and Yahoo want it.
-6. In **Developers**, add a webhook to `https://your-domain/api/webhooks/outbox` and send it `email.received`, `message.bounced`, `message.complained`, `message.suppressed` and `message.failed`. Its signing secret goes in `OUTBOX_WEBHOOK_SECRET`.
-7. Set `FROM_ADDRESS=reminders@mail.your-domain` and `REPLY_DOMAIN=reply.your-domain` in `.env.live`.
+4. Add `reply.getfolyu.xyz` as a receiving hostname (**Receive replies**) and add its MX record: `inbound-smtp.eu-west-2.amazonaws.com`, priority 10. The root domain's MX records must never point at Outbox Stack: `mail.` and `reply.` are dedicated to it, and your own mail stays at your own mailbox.
+5. Add a TXT record yourself. Name: `_dmarc.getfolyu.xyz`. Value: `v=DMARC1; p=none; rua=mailto:admin@getfolyu.xyz`. Gmail and Yahoo want it.
+6. In **Developers**, add a webhook to `https://getfolyu.xyz/api/webhooks/outbox` and send it `email.received`, `message.bounced`, `message.complained`, `message.suppressed` and `message.failed`. Its signing secret goes in `OUTBOX_WEBHOOK_SECRET`.
+7. Set `FROM_ADDRESS=reminders@mail.getfolyu.xyz` and `REPLY_DOMAIN=reply.getfolyu.xyz` in `.env.live`.
 
 New domains get into spam folders easily. Send a few dozen messages a day in the first two weeks, not hundreds.
 
@@ -86,7 +85,7 @@ New domains get into spam folders easily. Send a few dozen messages a day in the
 1. Install `flyctl` and sign in. Use your **personal** organization: it's the only one on the Free plan. Add a card, which gives the $5 of monthly usage; without one, a machine stops after five minutes.
 2. If `getfolyu` is taken as an app name, pick another and change `app` at the top of `fly.toml`. Then make the app with that name: `fly apps create getfolyu` (or the name you chose).
 3. `npm run deploy`. It puts `.env.live` on Fly, passes the public settings and the model's settings to the build, and runs `fly deploy --ha=false`. That last flag matters: a second machine would use up the $5. The image comes from `Dockerfile` at the top of the repository.
-4. Add your domain: `fly certs add your-domain` prints the DNS records to add at your registrar. If it says the app has no public IPs, run `fly ips allocate` first. Then `fly certs check your-domain`.
+4. Add your domain: `fly certs add getfolyu.xyz` prints the DNS records to add at your registrar. If it says the app has no public IPs, run `fly ips allocate` first. Then `fly certs check getfolyu.xyz`.
 5. `npm run trigger:deploy`. The first time it opens a page to sign in. It gives the jobs their settings from `.env.live`.
 6. `npm run launch:check`. Everything you want should have a tick.
 
@@ -98,10 +97,10 @@ From this moment the front page is public. Anyone can ask for an audit, which yo
 
 | | Set | Then |
 |---|---|---|
-| **Charge money** | Your own Stripe account: `STRIPE_SECRET_KEY` | `npm run billing:setup` makes the prices and the founder coupon. Add a webhook to `https://your-domain/api/webhooks/stripe` (`launch:check` lists its events) and set `STRIPE_WEBHOOK_SECRET`. Save the Customer portal settings once in Stripe. From then on trials end after 14 days, so tell whoever is already in. This company is registered in Nigeria, and Stripe doesn't open accounts for a Nigerian company (Nigeria is an "Extended network" country, pointed to Paystack), so use one of PRD §14's two routes |
+| **Charge money** | Your own Stripe account: `STRIPE_SECRET_KEY` | `npm run billing:setup` makes the prices and the founder coupon. Add a webhook to `https://getfolyu.xyz/api/webhooks/stripe` (`launch:check` lists its events) and set `STRIPE_WEBHOOK_SECRET`. Save the Customer portal settings once in Stripe. From then on trials end after 14 days, so tell whoever is already in. This company is registered in Nigeria, and Stripe doesn't open accounts for a Nigerian company (Nigeria is an "Extended network" country, pointed to Paystack), so use one of PRD §14's two routes |
 | **Drafts in an owner's own voice** | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, from any provider with the chat-completions format | Switch off training on your data there, and set `LLM_PROVIDER_NAME`. After `npm run deploy` the front page promises "Drafts in your voice" and the privacy page names the provider. Until then everyone gets the written templates, and the front page says "Drafts in four tones" |
 | **Alerts** | `SENTRY_DSN` | In Sentry, send yourself an email for anything tagged `alert: yes` |
-| **Know when it's down** | Any uptime service, on `https://your-domain/api/health` | It turns red when the database is gone, or when syncs or messages are stuck |
+| **Know when it's down** | Any uptime service, on `https://getfolyu.xyz/api/health` | It turns red when the database is gone, or when syncs or messages are stuck |
 
 ## 9. Try it yourself with real accounts
 

@@ -35,7 +35,7 @@ The spec can be built as it stands. These seven points are yours to settle.
 - **Trademark.** The US Patent and Trademark Office shows [FOLYO registered on 9 June 2026](https://tsdr.uspto.gov/statusview/sn99497136), number 8294046, to Phanco, LLC, for subscription cloud software that gives access to other companies' AI tools. That is one letter from Folyu, and both are cloud software, so a conflict is possible. A search for FOLYU itself and a company-name search are still to do.
 - **Proposed:** do the trademark check before the landing page goes live. v1.0 had it before public launch. A new name is cheap now and expensive once owners know this one.
 - **Ruled out:** PromptPay ([a live invoicing app](https://promptpayapp.com/pricing) for the same buyers, Thailand's payment network, and a [Stripe payment method](https://docs.stripe.com/payments/promptpay)), Folyo (the trademark above, [invoicing for Canadian contractors](https://folyo.ca/) and [website leads for US agencies](https://folyo.me/)), and Foloyu (an online store and a Georgia company).
-- **Domains.** Register getfolyu.com now, and use it for the site, sender and reply addresses, and client pages. Register getfolyu.xyz too and redirect it. Both still looked unregistered on 22 December, as did tryfolyu.com, usefolyu.com, folyu.app and folyu.io. Confirm at the registrar, because a name can be reserved or priced as premium. folyu.com belongs to someone else, and that registration runs to 8 May 2027. If you choose getfolyu.xyz alone, add the deliverability risk to §17.
+- **Domains.** getfolyu.xyz is registered and is used for the site, sender and reply addresses, and client pages: `mail.getfolyu.xyz` sends, `reply.getfolyu.xyz` receives, and `admin@getfolyu.xyz` is the support mailbox the owner forwards. The root domain's MX records must never point at Outbox Stack: `mail.` and `reply.` are dedicated to it. The `.xyz` address carries a deliverability risk (PRD §17).
 
 ## 1. Summary
 
@@ -435,8 +435,8 @@ Every table has `workspace_id` except `AuditLead`. Money is integer cents plus a
 
 ### Email
 
-- **Out:** Outbox Stack, from `mail.getfolyu.com`. Sender name: "{owner} ({company}) via Folyu". Open and click tracking stay off.
-- **Replies:** Reply-To is one address per invoice at `reply.getfolyu.com`, and nothing else. Outbox Stack [receives mail for any address on a domain](https://outboxstack.app/docs/receiving) and calls our webhook with the message. Folyu skips replies whose `auto_reply` flag or own check says they are machine-sent, matches the reply token to the invoice, records that a reply came, and passes the text to the workspace's reply address with the client as Reply-To. The database never keeps the text. Outbox Stack keeps the raw message for 30 days and doesn't pass on attachment contents.
+- **Out:** Outbox Stack, from `mail.getfolyu.xyz`. Sender name: "{owner} ({company}) via Folyu". Open and click tracking stay off.
+- **Replies:** Reply-To is one address per invoice at `reply.getfolyu.xyz`, and nothing else. Outbox Stack [receives mail for any address on a domain](https://outboxstack.app/docs/receiving) and calls our webhook with the message. Folyu skips replies whose `auto_reply` flag or own check says they are machine-sent, matches the reply token to the invoice, records that a reply came, and passes the text to the workspace's reply address with the client as Reply-To. The database never keeps the text. Outbox Stack keeps the raw message for 30 days and doesn't pass on attachment contents.
 - **No doubles:** Outbox Stack returns the same result for a repeated idempotency key. Our unique key in the database covers the rest. After 23 hours of not knowing, the message goes back to the owner rather than risk sending twice.
 - **Our own emails** to owners go through Outbox Stack as well. Marketing never goes out from the domain that sends client messages, and always has one-click unsubscribe.
 
@@ -695,10 +695,10 @@ Acceptance: all tests pass from a clean checkout; deleting a workspace leaves no
 ## Appendix A: Before P01
 
 1. Have a trademark lawyer check Folyu against FOLYO, and search for FOLYU and the company name (§0).
-2. Register getfolyu.com and getfolyu.xyz.
+2. getfolyu.xyz is registered.
 3. Decide where the company is registered and how Folyu gets paid (§14).
 4. Choose a pasted key or a Stripe App (§13). For the key, test the filled-in link and take screenshots of Stripe's current screens.
-5. Set up `mail.` and `reply.` on getfolyu.com in Outbox Stack. Choose a postal address for our own emails, and draft a terms page that lists the companies that handle data.
+5. Set up `mail.` and `reply.` on getfolyu.xyz in Outbox Stack. Choose a postal address for our own emails, and draft a terms page that lists the companies that handle data.
 6. Pick a model provider and turn off training on our data. Write the four templates whatever you pick.
 
 ## Appendix B: Questions the concierge test should answer
