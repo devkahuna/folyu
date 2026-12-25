@@ -78,6 +78,12 @@ These work on the live settings in `.env.live`. Add `-- --local` to try them on 
 
 Every one is explained in [`.env.example`](.env.example). Only the database is needed to start. Anything else that's missing switches its part off and never crashes a page: no model means written templates, no billing means nobody pays yet.
 
+## Admin
+
+`/admin` is Folyu's internal, read-only view: every workspace and owner, how they are using the app, and the recent actions and counts. It is not part of an owner's account. Only sign-in addresses in `ADMIN_EMAILS` can open it, and it reads itself again every 15 seconds.
+
+In the local stack, sign in as `admin@folyu.example` and open `/admin`. In production, set `ADMIN_EMAILS` to the sign-in address or addresses you will use; signing in with one of them lands on `/admin`.
+
 ## The jobs
 
 Plain functions in `backend/src/jobs`, scheduled in `backend/src/trigger/jobs.ts`. Every one is safe to run twice.

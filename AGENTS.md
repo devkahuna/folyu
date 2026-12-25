@@ -14,6 +14,7 @@ Read `docs/prd.md` for what, `architecture.md` for where, `docs/design.md` for h
 8. **Client emails and replies never go to a language model.** The model picks no date, amount or recipient, and every draft passes `backend/src/domain/draft-check.ts`.
 9. **A client sees the agency, not us.** Nothing of Folyu's look or name in `frontend/src/app/(client)`.
 10. **No sample data in the app.** Pretend things live in `dev/`, and neither `frontend/` nor `backend/` ever imports it.
+11. **The admin view is read-only and allowlisted.** `/admin` is only for the sign-in addresses in `ADMIN_EMAILS`. It reads across workspaces with `system()`; it never writes there, never sends, and never shows an owner's Stripe key.
 
 **Where code goes.** What somebody sees is in `frontend/`. What decides, saves or sends is in `backend/`. Pages call `backend/src/use-cases`, and only what `exports` in `backend/package.json` lists. `architecture.md` §5 and §14 have the rest, and `tests/unit/structure.test.ts` fails when an import points the wrong way. The logo and the colors are changed in `brand/`, never in a copy.
 

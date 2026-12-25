@@ -17,6 +17,7 @@ Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every
 | Drafts from a language model | Built, off until there's a key. Until then drafts are written templates |
 | Billing | Built, off until Folyu has its own Stripe account. Until then it's free, and trials don't run out |
 | Sign-in with Google, alerts in Sentry | Built, off until they're set up |
+| The internal admin view: every workspace, owner and live activity, read-only | Built, open only to the sign-in addresses in `ADMIN_EMAILS` |
 | Terms and privacy pages | Written. No lawyer has read them |
 | Hosting, domain, email domains | Fly.io and Outbox Stack are wired in. getfolyu.xyz is bought and the Outbox Stack account exists; the rest of the accounts are still to open: [`docs/launch.md`](docs/launch.md) |
 | The two weeks with real owners that the PRD asks for before building (§15) | No record that it was done |
@@ -24,8 +25,8 @@ Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every
 
 ## Your first day
 
-1. **Run it.** `npm install`, then `npm run stack`. Connect the pretend Stripe, approve a message, move the clock a week. The README takes you through it in 15 minutes.
-2. **Read [`AGENTS.md`](AGENTS.md).** Ten rules that must not break. It's one page.
+1. **Run it.** `npm install`, then `npm run stack`. Connect the pretend Stripe, approve a message, move the clock a week. The README takes you through it in 15 minutes. Sign in as `admin@folyu.example` to see `/admin`.
+2. **Read [`AGENTS.md`](AGENTS.md).** Eleven rules that must not break. It's one page.
 3. **Read `architecture.md` §1 to §6.** After that you can find anything.
 4. **Run the checks.** `npm run typecheck && npm test && npm run test:db` takes a minute or two. `npm run build && npm run test:e2e` takes 10 to 15, with nothing else running.
 5. **Read [`docs/launch.md`](docs/launch.md).** It's the way from here to the first agency.
@@ -37,6 +38,7 @@ Step 9 of the launch guide has these as a list to tick off:
 - Connecting a live Stripe key. The link that opens Stripe's key page filled in isn't documented by Stripe.
 - Real sending, and replies from Gmail, Outlook and Apple Mail. Each message carries one reply address, `r-<token>@reply.getfolyu.xyz`. Folyu receives the reply, pauses the chase and passes it to the owner's reply address. Outbox Stack's sender review takes about one working day after the domain is verified.
 - The jobs on Trigger.dev, the database behind Supabase's pooler, the site on Fly.io, and the checks on GitHub.
+- Signing in with the address in `ADMIN_EMAILS` and opening `/admin`. It should show every workspace and its live activity, and no change made there should touch one.
 - Restoring a backup, or a weekly `pg_dump` while Supabase's Free plan is in use.
 
 ## Decided
@@ -54,6 +56,7 @@ Please don't reopen these by accident. The reasons are in the PRD, the brand gui
 - **The company is registered in Nigeria,** decided on 23 December 2026. Stripe lists Nigeria as an "Extended network" country and points to Paystack, so a Nigerian company can't open a standard Stripe account. PRD §14 has the two routes: a US company through Stripe Atlas, or Paddle as the seller. Owners' own Stripe accounts aren't affected, because Folyu only reads from them.
 - **The email provider is Outbox Stack,** replacing Resend. Reply-To is one address per message, `r-<token>@reply.getfolyu.xyz`: Outbox Stack rejects a list. Folyu receives real replies in the `email.received` webhook, skips anything their `auto_reply` flag or our own check marks machine-sent, pauses the chase and passes the reply to the owner's reply address. The event carries the text, so there is no fetching; deduplicate on `inbound_id`. The app uses a Sending only key; keep the Full access key for setup only. The Free plan is 3,000 emails a month at 150 a day, then naira credit packs. Sender review takes about one working day after domain verification; test keys work before approval. Open and click tracking must stay off. The vendor guide is at https://outboxstack.app/docs/receiving.
 - **The site runs on Fly.io,** replacing Vercel, whose Free plan bans commercial use. The Free plan is the personal organization only, gives $5 of usage a month once a card is added, and one 512 MB machine is about $3.69: stay under $5 or the whole month bills from zero. `npm run deploy` runs `fly deploy --ha=false` with the settings from `.env.live`.
+- **The admin view is read-only and allowlisted.** `/admin` reads every workspace with `system()`, because Folyu's operator is not a member of them. It is only for the sign-in addresses in `ADMIN_EMAILS`, never writes, sends or shows an owner's Stripe key, and reads itself again every 15 seconds. The rule is `AGENTS.md` 11.
 - **The first month or two costs about $1.50: the domain,** getfolyu.xyz, already registered. Supabase's Free plan has no backups, so run a weekly `pg_dump`; it pauses after a week without activity, and the per-minute jobs keep it awake. Trigger.dev's Free plan gives $5 of run credit and stops the jobs when it runs out, so watch it weekly. Outbox Stack, Fly.io and Sentry's optional plan are free within their limits. The root domain's MX records must never point at Outbox Stack: `mail.` and `reply.` are dedicated to it. `.xyz` carries a deliverability risk (PRD §17).
 
 ## Still open

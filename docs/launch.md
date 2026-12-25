@@ -53,12 +53,14 @@ cp .env.example .env.live
 
 And who you are: `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `SUPPORT_EMAIL` and `LEADS_TO`. Use `admin@getfolyu.xyz` for the last two; the owner forwards that mailbox to their own inbox. US email law wants a real postal address in our own emails too. A PO box is fine. Requests from the form on the front page are emailed to `LEADS_TO`, or else `SUPPORT_EMAIL`.
 
+Set `ADMIN_EMAILS` to the sign-in address or addresses you will use for `/admin`; `admin@getfolyu.xyz` is the example. The admin view is read-only, and only those addresses can open it.
+
 ## 4. Supabase: the database and sign-in
 
 1. Make a project. Pick a region on the US East Coast, next to Fly.io's default `iad`. The **Free** plan is fine for the first month or two: it has no backups, so run a weekly `pg_dump` (`docs/runbook.md`), and it pauses after a week without activity; the jobs every minute keep it awake. Move to Pro when real agencies depend on it.
 2. **Connect** (top of the page), **Transaction pooler**: copy it to `DATABASE_URL` and put your database password in. Characters like `&`, `#` or `?` in the password have to be percent-encoded, so a password of letters and digits is easiest.
 3. **Settings, API Keys:** copy the project URL, the publishable key and the secret key.
-4. Leave *Allow new users to sign up* on. You don't have to set up Supabase's own email: Folyu sends the links itself.
+4. Leave *Allow new users to sign up* on. You don't have to set up Supabase's own email: Folyu sends the links itself. The first sign-in with an address in `ADMIN_EMAILS` makes that account and lands on `/admin`.
 5. *Optional, Google sign-in:* switch Google on under **Authentication**, add `https://getfolyu.xyz/sign-in/google` to the redirect URLs, and set `GOOGLE_SIGN_IN=1`.
 
 Then: `npm run db:migrate`
@@ -112,6 +114,7 @@ I couldn't test these without your accounts. Allow an hour or two.
 - [ ] **Send yourself a real message** to Gmail, Outlook and Apple Mail. Is it in the inbox and not in spam? Do the links work?
 - [ ] **Reply from each of them.** Does the invoice pause, and does the reply reach the address you set in Settings, with the client as Reply-To? Then switch on an out-of-office answer and check that it doesn't pause or forward.
 - [ ] **Pay a test invoice** from the client page.
+- [ ] **Sign in with the address in `ADMIN_EMAILS`** and open `/admin`. It should show every workspace and its live activity, and nothing you do there should change one.
 - [ ] **Restore a backup or a `pg_dump`** once, into a new project (`docs/runbook.md`).
 
 ## 10. Let the first agencies in

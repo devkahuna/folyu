@@ -2,6 +2,8 @@
 
 Start with `https://getfolyu.xyz/api/health`. It says whether the database answers, how many syncs are over an hour old, how many messages are stuck, and how many sends failed in the last day. It names nobody.
 
+When an owner writes in, open `/admin` and find their workspace. It shows their clients, messages, answers and recent actions without signing in as them, and it is read-only. Only the sign-in addresses in `ADMIN_EMAILS` can open it.
+
 **Stop everything first?** If messages are going out wrong, stop them and think afterwards:
 
 1. In Trigger.dev, open **Environment variables**, press **Add new**, choose **Production**, and add `STOP_SENDING` with the value `1`. From the next minute on nothing leaves. Approved messages wait. A deploy sends only the settings in its own list, so it leaves this one alone, but look again after one.

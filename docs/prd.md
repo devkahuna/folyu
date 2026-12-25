@@ -440,6 +440,10 @@ Every table has `workspace_id` except `AuditLead`. Money is integer cents plus a
 - **No doubles:** Outbox Stack returns the same result for a repeated idempotency key. Our unique key in the database covers the rest. After 23 hours of not knowing, the message goes back to the owner rather than risk sending twice.
 - **Our own emails** to owners go through Outbox Stack as well. Marketing never goes out from the domain that sends client messages, and always has one-click unsubscribe.
 
+### Internal admin
+
+Folyu's operator needs to run the service without signing in as an owner. `/admin` is a read-only view of every workspace, owner, plan, Stripe connection, clients, messages and recent actions and usage. Only the sign-in addresses in `ADMIN_EMAILS` can open it; the page uses the service role to read across workspaces because the operator is not a member of them. It never writes, sends or shows an owner's Stripe key, and it reads itself again every 15 seconds. This is not part of an owner's account.
+
 **Security, no exceptions.** Keys encrypted and decrypted only in the job that needs them. Row-level security on every table, and the service-role key only on the server. Rate limits on sign-in and the client page. Page links that cover one invoice and close with it. A full audit log. Owners can export their data and delete the workspace themselves, keys included. Never claim SOC 2 or HIPAA.
 
 ## 14. Pricing and costs

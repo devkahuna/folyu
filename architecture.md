@@ -25,7 +25,7 @@ folyu/
 ├─ README.md         run it in 15 minutes
 ├─ architecture.md   this file
 ├─ handover.md       take the project over
-├─ AGENTS.md         the ten rules nobody may break
+├─ AGENTS.md         the rules nobody may break
 └─ package.json      every command, and the list of parts
 ```
 
@@ -356,6 +356,7 @@ No job runs inside a web request. Opening the inbox starts a sync in the backgro
 | Stop links | Signed, one for each invoice's messages. The page lists the addresses those went to and asks which one, if there are several. Opening it changes nothing. Pressing the button does |
 | Webhooks | Signature checked on the raw body, repeats ignored |
 | Sign-in | One-time links behind a button, Google if configured. Limited per address and per network |
+| Admin | `/admin` is read-only and only for the sign-in addresses in `ADMIN_EMAILS`. It uses `system()` to read across workspaces; it never writes there, never sends, and never decrypts a Stripe key |
 | Other workspaces | Row-level security on every table, tested table by table |
 | Logs | JSON lines through `backend/src/lib/log.ts`, which strips anything that looks like a key, token or email |
 | Leaving | Owners export everything as CSV, and delete the workspace and its keys themselves |
@@ -406,6 +407,7 @@ We store no card data, and what we publish claims no SOC 2.
 | Change what may be sent, or when | The rule in `backend/src/domain/`, with a test in `tests/unit/` first |
 | Let an owner do something new | A function in `backend/src/use-cases/` with a test in `tests/db/`, an action in `actions.ts`, a button on the page |
 | Add a screen | A folder in `frontend/src/app/(folyu)/(app)/`, and a line in `tests/e2e/every-page.test.ts`. `docs/design.md` §14 has the checklist |
+| Change the internal admin view | `frontend/src/app/(folyu)/(admin)/`, read-only data in `backend/src/use-cases/admin.ts`. Only `ADMIN_EMAILS` may open it; it uses `system()` and never writes |
 | Change a table | `backend/src/db/schema.ts`, then `npm run db:generate -- --name what-changed`. A new table also needs row-level security: the README says how |
 | Run something on a schedule | A plain function in `backend/src/jobs/`, and a few lines in `backend/src/trigger/jobs.ts` |
 | Use another outside service | One module in `backend/src/integrations/`, its settings in `backend/src/lib/env.ts` and `.env.example`, a stand-in in `dev/` |
