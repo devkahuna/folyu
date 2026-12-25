@@ -8,20 +8,20 @@ import { paidLine } from '../domain/story'
 import { minutesAfter } from '../lib/clock'
 import { appUrl } from '../lib/env'
 import { buildOwnerMail, type OwnerMail } from '../integrations/email/owner-mail'
-import { sendEmail, type Attachment } from '../integrations/email/send'
+import { sendEmail } from '../integrations/email/send'
 import { log } from '../lib/log'
 import { labelOf, whoIs } from './cases'
 
 /** Our own emails to owners. Each has a key, and one key goes out once, however often a job runs. */
 const { ownerEmail, workspace } = schema
 
-export async function mailOwner(w: Pick<Workspace, 'id' | 'ownerEmail'>, key: string, mail: Omit<OwnerMail, 'to'>, attachments?: Attachment[]): Promise<boolean> {
+export async function mailOwner(w: Pick<Workspace, 'id' | 'ownerEmail' | 'replyToEmail'>, key: string, mail: Omit<OwnerMail, 'to'>, to = w.ownerEmail): Promise<boolean> {
   const db = system()
   const [claimed] = await db.insert(ownerEmail).values({ workspaceId: w.id, key }).onConflictDoNothing().returning()
   if (!claimed) return false
-  const result = await sendEmail({ ...buildOwnerMail({ to: w.ownerEmail, ...mail }), ...(attachments ? { attachments } : {}) }, `owner-${w.id}-${key}`)
+  const result = await sendEmail(buildOwnerMail({ to, ...mail }), `owner-${w.id}-${key}`)
   if (result.ok) return true
-  // Free the key, so the next run tries again. Resend ignores a repeat if this one did get through.
+  // Free the key, so the next run tries again. Outbox Stack returns the original result if this one did get through.
   await db.delete(ownerEmail).where(and(eq(ownerEmail.workspaceId, w.id), eq(ownerEmail.key, key)))
   log.warn('owner_mail.not_sent', { workspaceId: w.id, kind: key.split('/')[0], reason: result.reason })
   return false
@@ -79,17 +79,18 @@ const SUBJECTS: Record<ClientEvent['type'], (who: string, name: string, i: Invoi
   stop: (who) => `${who} asked us to stop writing`,
 }
 
-export async function tellOwnerAnswer(w: Workspace, c: Customer, i: Invoice, e: ClientEvent, reply?: { text: string; from: string; attachments: Attachment[] }) {
+export async function tellOwnerAnswer(w: Workspace, c: Customer, i: Invoice, e: ClientEvent, reply?: { text: string; from: string; files: string[] }) {
+  const files = reply?.files.length ? `The reply had ${reply.files.length === 1 ? 'an attachment' : 'attachments'}: ${reply.files.join(', ')}.` : null
   await mailOwner(
     w,
     `answer/${e.id}`,
     {
       subject: `${e.isTest ? '[Test] ' : ''}${SUBJECTS[e.type](whoIs(c), c.name, i)}`,
-      text: [answerLine(e, c, i), reply ? 'You weren’t among the recipients, so here it is. Reply to this email and it goes to them.' : answerDetail(e, c, i)].join('\n\n'),
+      text: [answerLine(e, c, i), reply ? ['Here is what they wrote. Reply to this email and it goes to them.', files].filter(Boolean).join('\n\n') : answerDetail(e, c, i)].join('\n\n'),
       ...(reply ? { quote: reply.text.slice(0, 5000) || '(No text)', replyTo: reply.from } : e.note ? { quote: e.note } : {}),
       button: { label: 'Decide what happens next', url: `${appUrl()}/inbox` },
     },
-    reply?.attachments,
+    e.type === 'reply' ? w.replyToEmail : w.ownerEmail,
   )
 }
 

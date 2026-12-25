@@ -6,7 +6,6 @@ import { addDays, fullDay, isDay, weekdayName, type Day } from '@folyu/shared/da
 import { nextMessage } from '../domain/sequence'
 import { LAST_STEP, TONE_NAMES, type EventType, type PauseReason } from '@folyu/shared/types'
 import { now } from '../lib/clock'
-import type { Attachment } from '../integrations/email/send'
 import { loadCase, loadSequence, positionOf, todayIn } from './cases'
 import { cancelLive, type Problem } from './drafts'
 import { tellOwnerAnswer } from './owner-mail'
@@ -27,7 +26,7 @@ export async function recordAnswer(input: {
   promisedDate?: Day | null
   externalId?: string
   /** Set when the owner wasn't among a reply's recipients, so we pass it on. It isn't saved. */
-  reply?: { text: string; from: string; attachments: Attachment[] }
+  reply?: { text: string; from: string; files: string[] }
 }): Promise<{ ok: true; event: ClientEvent } | (Problem & { wrong?: 'day' })> {
   const at = now()
   const db = system()

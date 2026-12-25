@@ -17,7 +17,7 @@ afterAll(() => closeWorld(world))
 beforeEach(() => {
   at('2027-01-11') // A Monday
   Object.assign(world.stripe, { down: false })
-  Object.assign(world.resend, { trouble: 'none', sent: [] })
+  Object.assign(world.outbox, { trouble: 'none', sent: [] })
 })
 
 /** Acme owes $6,800, due December 30. On January 11 that's 12 days late, so a Standard message is waiting. */
@@ -45,8 +45,8 @@ describe('an approved message', () => {
     const [mail] = desk.toClients()
     expect(desk.toClients()).toHaveLength(1)
     expect(mail).toMatchObject({ from: '"Maya Cole (Fieldwork) via Folyu" <hello@mail.folyu.test>', to: ['dana@acme.test'], cc: [], subject: 'Invoice #1042, Phase 2 identity' })
-    expect(mail!.replyTo[0]).toBe(desk.email)
-    expect(mail!.replyTo[1]).toMatch(/^"?Fieldwork"? <r-[\w-]+@reply\.folyu\.test>$/)
+    expect(mail!.replyTo).toHaveLength(1)
+    expect(mail!.replyTo[0]).toMatch(/^r-[\w-]+@reply\.folyu\.test$/)
     for (const part of ['Phase 2 identity', '$6,800', '12 days late', '12 Canal St, Suite 4', 'Stop reminders to this address', 'https://app.folyu.test/p/', 'https://app.folyu.test/stop/']) expect(mail!.text, part).toContain(part)
     expect(mail!.text + mail!.html).not.toContain('stripe')
     expect(mail!.text + mail!.html).not.toMatch(/\{\{|undefined|null/)
@@ -91,10 +91,10 @@ describe('an approved message', () => {
     const { desk, invoice } = await acme()
     await say(desk, invoice)
     later(16)
-    world.resend.trouble = 'lose'
+    world.outbox.trouble = 'lose'
     await dispatchDue()
     expect(await desk.live(invoice)).toMatchObject({ status: 'queued', attempts: 1 })
-    world.resend.trouble = 'none'
+    world.outbox.trouble = 'none'
     later(10)
     await dispatchDue()
     expect(desk.toClients()).toHaveLength(1)
@@ -105,7 +105,7 @@ describe('an approved message', () => {
     const { desk, invoice } = await acme()
     await say(desk, invoice)
     later(16)
-    world.resend.trouble = 'refuse'
+    world.outbox.trouble = 'refuse'
     await dispatchDue()
     expect(await desk.live(invoice)).toMatchObject({ status: 'queued', attempts: 1 })
     at('2027-01-12', '10:30')
@@ -117,7 +117,7 @@ describe('an approved message', () => {
     const { desk, invoice } = await acme()
     await say(desk, invoice)
     later(16)
-    world.resend.trouble = 'invalid'
+    world.outbox.trouble = 'invalid'
     await dispatchDue()
     expect(await desk.live(invoice)).toMatchObject({ status: 'draft', changed: expect.stringContaining('refused') })
   })
@@ -280,7 +280,7 @@ describe('Test Mode', () => {
     later(16)
     await dispatchDue()
     expect(desk.toClients()).toHaveLength(0)
-    expect(world.resend.sent.flatMap((m) => [...m.to, ...m.cc])).toEqual([desk.email])
+    expect(world.outbox.sent.flatMap((m) => [...m.to, ...m.cc])).toEqual([desk.email])
     const [mail] = desk.toOwner()
     expect(mail!.subject).toMatch(/^\[Test\] /)
     expect(mail!.text).toContain('In real life it goes to dana@acme.test, boss@acme.test.')

@@ -1,7 +1,9 @@
+import { createHmac, randomUUID } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { World } from '../../dev/world'
 import { schema, system } from '../../backend/src/db'
+import { POST as outboxWebhook } from '../../backend/src/http/outbox-webhook'
 import { newPageToken, stopUrl } from '../../backend/src/lib/links'
 import { decideAnswer, recordAnswer, stopAddress, type Decision } from '../../backend/src/use-cases/answers'
 import { loadClientPage, loadStopPage, payUrl, suggestDays } from '../../backend/src/use-cases/client-page'
@@ -22,7 +24,7 @@ afterAll(() => closeWorld(world))
 beforeEach(() => {
   at('2027-01-11')
   world.stripe.down = false
-  Object.assign(world.resend, { trouble: 'none', sent: [] })
+  Object.assign(world.outbox, { trouble: 'none', sent: [] })
 })
 
 async function acme(change = {}, dueDay = '2026-12-30') {
@@ -45,6 +47,19 @@ const decide = async (desk: Desk, decision: Decision) => {
   const result = await desk.asOwner((db) => decideAnswer(db, desk.who, e!.id, decision))
   if (result.ok) await refreshInvoice(desk.id, result.invoiceId)
   return result
+}
+/** Sign an Outbox Stack webhook the way the vendor does, and post it to our route handler. */
+const deliver = async (type: string, data: Record<string, unknown>, eventId = `evt_${randomUUID()}`) => {
+  const payload = JSON.stringify({ type, created_at: new Date().toISOString(), data })
+  const timestamp = String(Math.floor(Date.now() / 1000))
+  const signature = createHmac('sha256', Buffer.from((process.env.OUTBOX_WEBHOOK_SECRET ?? '').replace(/^whsec_/, ''), 'base64')).update(`${eventId}.${timestamp}.${payload}`).digest('base64')
+  return outboxWebhook(
+    new Request('https://app.folyu.test/api/webhooks/outbox', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'webhook-id': eventId, 'webhook-timestamp': timestamp, 'webhook-signature': `v1,${signature}` },
+      body: payload,
+    }),
+  )
 }
 
 describe('a promise', () => {
@@ -137,30 +152,33 @@ describe('a problem or a request for paperwork', () => {
 })
 
 describe('a reply', () => {
-  const reply = async (desk: Desk, invoice: { id: string }, mail: { from?: string; to?: string[]; subject?: string; text?: string; headers?: Record<string, string> } = {}) => {
+  const reply = async (desk: Desk, invoice: { id: string }, mail: { from?: string; to?: string[]; subject?: string; text?: string; html?: string; headers?: Record<string, string>; attachments?: { filename: string; content_type?: string; size?: number }[] } = {}) => {
     const token = `r-${(await desk.ours(invoice)).replyToken}@reply.folyu.test`
-    const to = mail.to ?? [desk.email, token]
-    const { id } = await world.resend.receive({ from: 'Dana <dana@acme.test>', subject: 'Re: Invoice #1042', text: 'Sorry, will look today!', ...mail, to })
-    return handleReply({ email_id: id, to, received_for: [token] })
+    const to = mail.to ?? [token]
+    const received = await world.outbox.receive({ from: 'Dana <dana@acme.test>', subject: 'Re: Invoice #1042', text: 'Sorry, will look today!', ...mail, to })
+    return handleReply(received.event.data)
   }
-  it('pauses the chase and says so, without keeping its text', async () => {
+  it('pauses the chase and passes it on, without keeping its text', async () => {
     const { desk, invoice } = await acme()
     await send(desk, invoice)
     expect(await reply(desk, invoice)).toBe('paused')
     expect(await desk.ours(invoice)).toMatchObject({ pauseReason: 'reply' })
-    expect(desk.toOwner()[0]).toMatchObject({ subject: 'Dana replied about invoice #1042' })
-    expect(desk.toOwner()[0]!.text).not.toContain('will look today')
+    const mail = desk.toOwner()[0]!
+    expect(mail).toMatchObject({ subject: 'Dana replied about invoice #1042' })
+    expect(mail.text).toContain('> Sorry, will look today!')
+    expect(mail.replyTo).toEqual(['dana@acme.test'])
     expect(JSON.stringify([await desk.events(), await desk.log()])).not.toContain('will look today')
     expect(await decide(desk, { kind: 'promise', date: '2027-01-15' })).toMatchObject({ ok: true })
     expect(await desk.ours(invoice)).toMatchObject({ pauseReason: 'promise', promiseDate: '2027-01-15' })
   })
-  it('is passed on when the owner wasn’t among the recipients', async () => {
+  it('passes an HTML-only reply on, and says what files came', async () => {
     const { desk, invoice } = await acme()
-    await reply(desk, invoice, { to: [`r-${(await desk.ours(invoice)).replyToken}@reply.folyu.test`] })
+    await reply(desk, invoice, { text: '', html: '<p>Paid <b>today</b></p>', attachments: [{ filename: 'receipt.pdf', content_type: 'application/pdf', size: 48_213 }] })
     const mail = desk.toOwner()[0]!
-    expect(mail.text).toContain('> Sorry, will look today!')
-    expect(mail.replyTo).toEqual(['Dana <dana@acme.test>'])
-    expect(mail.attachments).toHaveLength(1)
+    expect(mail.text).toContain('> Paid today')
+    expect(mail.text).toContain('The reply had an attachment: receipt.pdf.')
+    expect(mail.replyTo).toEqual(['dana@acme.test'])
+    expect(mail.attachments).toEqual([])
   })
   it('changes nothing when it’s an out-of-office note or the owner themselves', async () => {
     const { desk, invoice } = await acme()
@@ -169,7 +187,8 @@ describe('a reply', () => {
     expect(await reply(desk, invoice, { from: `Maya <${desk.email}>` })).toBe('own')
     expect(await desk.ours(invoice)).toMatchObject({ pauseReason: null })
     expect(await desk.live(invoice)).toMatchObject({ status: 'draft' })
-    expect(await handleReply({ email_id: 'x', to: ['r-nobody@reply.folyu.test'] })).toBe('unknown')
+    const unknown = await world.outbox.receive({ from: 'Dana <dana@acme.test>', to: ['r-nobody@reply.folyu.test'], subject: 'Re: Invoice', text: 'Hello' })
+    expect(await handleReply(unknown.event.data)).toBe('unknown')
   })
 })
 
@@ -177,11 +196,37 @@ describe('a bounce', () => {
   it('stops that address, once, and the owner can allow it again', async () => {
     const { desk, invoice } = await acme()
     const mail = await send(desk, invoice)
-    expect(await handleUndelivered('bounce', { email_id: mail.id })).toBe(true)
-    expect(await handleUndelivered('bounce', { email_id: mail.id })).toBe(true)
+    const event = { message_id: mail.id, to: mail.to[0], metadata: mail.metadata }
+    expect(await handleUndelivered('bounce', event)).toBe(true)
+    expect(await handleUndelivered('bounce', event)).toBe(true)
     at('2027-01-25')
     await desk.sync()
     expect(await desk.live(invoice)).toBeUndefined()
+    const rows = await system().select().from(schema.suppression).where(eq(schema.suppression.workspaceId, desk.id))
+    expect(rows.map((r) => [r.email, r.reason])).toEqual([['dana@acme.test', 'bounce']])
+  })
+})
+
+describe('the Outbox webhook', () => {
+  it('takes a signed reply once, and ignores the same inbound message when it arrives again', async () => {
+    const { desk, invoice } = await acme()
+    await send(desk, invoice)
+    const token = `r-${(await desk.ours(invoice)).replyToken}@reply.folyu.test`
+    const received = await world.outbox.receive({ from: 'Dana <dana@acme.test>', to: [token], subject: 'Re: Invoice #1042', text: 'Sorry, will look today!' })
+    const data = received.event.data as unknown as Record<string, unknown>
+    expect((await deliver('email.received', data)).status).toBe(200)
+    expect(await desk.ours(invoice)).toMatchObject({ pauseReason: 'reply' })
+    // A different delivery id, same inbound_id: still the same reply.
+    const again = await deliver('email.received', data)
+    expect(again.status).toBe(200)
+    expect(await again.text()).toBe('Already handled')
+    expect(await desk.events()).toHaveLength(1)
+  })
+  it('turns a signed hard bounce into a stopped address', async () => {
+    const { desk, invoice } = await acme()
+    const mail = await send(desk, invoice)
+    const answer = await deliver('message.bounced', { message_id: mail.id, to: mail.to[0], subject: mail.subject, stream: 'transactional', campaign_id: null, metadata: mail.metadata, bounce_type: 'hard', suppressed: true })
+    expect(answer.status).toBe(200)
     const rows = await system().select().from(schema.suppression).where(eq(schema.suppression.workspaceId, desk.id))
     expect(rows.map((r) => [r.email, r.reason])).toEqual([['dana@acme.test', 'bounce']])
   })

@@ -15,10 +15,10 @@ const schema = z.object({
   GOOGLE_SIGN_IN: text,
   STRIPE_SECRET_KEY: text,
   STRIPE_WEBHOOK_SECRET: text,
-  RESEND_API_KEY: text,
-  RESEND_WEBHOOK_SECRET: text,
-  /** Only on your own machine: where dev/ stands in for Resend. `npm run stack` sets it. */
-  RESEND_BASE_URL: text,
+  OUTBOX_API_KEY: text,
+  OUTBOX_WEBHOOK_SECRET: text,
+  /** Only on your own machine: where dev/ stands in for Outbox Stack. `npm run stack` sets it. */
+  OUTBOX_BASE_URL: text,
   FROM_ADDRESS: text,
   REPLY_DOMAIN: text,
   SUPPORT_EMAIL: text,
@@ -37,7 +37,7 @@ const schema = z.object({
   LOCAL_STACK: text,
   LOCAL_STRIPE_URL: text,
   LOCAL_WORLD_URL: text,
-  VERCEL_ENV: text,
+  FLY_APP_NAME: text,
 })
 
 export type Env = z.infer<typeof schema>
@@ -49,11 +49,11 @@ export function need<K extends keyof Env>(name: K): string {
   return value
 }
 
-/** True only on a developer's machine, where dev/ stands in for Stripe and Resend. Impossible on Vercel or Trigger.dev. */
-export const isLocalStack = () => process.env.LOCAL_STACK === '1' && !process.env.VERCEL && !process.env.TRIGGER_SECRET_KEY
+/** True only on a developer's machine, where dev/ stands in for Stripe and Outbox Stack. Impossible on Fly or Trigger.dev. */
+export const isLocalStack = () => process.env.LOCAL_STACK === '1' && !process.env.FLY_APP_NAME && !process.env.TRIGGER_SECRET_KEY
 
 /** True where real clients could be reached. */
-export const isProduction = () => process.env.VERCEL_ENV === 'production' || (process.env.NODE_ENV === 'production' && !isLocalStack() && process.env.VERCEL_ENV === undefined)
+export const isProduction = () => process.env.NODE_ENV === 'production' && !isLocalStack()
 
 export const appUrl = () => (env().APP_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 
@@ -63,8 +63,8 @@ export const features = () => {
   return {
     signIn: Boolean(e.NEXT_PUBLIC_SUPABASE_URL && e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
     google: e.GOOGLE_SIGN_IN === '1',
-    email: Boolean(e.RESEND_API_KEY && e.FROM_ADDRESS),
-    replies: Boolean(e.REPLY_DOMAIN && e.RESEND_WEBHOOK_SECRET),
+    email: Boolean(e.OUTBOX_API_KEY && e.FROM_ADDRESS),
+    replies: Boolean(e.REPLY_DOMAIN && e.OUTBOX_WEBHOOK_SECRET),
     billing: Boolean(e.STRIPE_SECRET_KEY),
     model: Boolean(e.LLM_API_KEY && e.LLM_BASE_URL && e.LLM_MODEL),
     jobs: Boolean(e.TRIGGER_SECRET_KEY),

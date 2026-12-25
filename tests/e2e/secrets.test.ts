@@ -73,7 +73,7 @@ test('nothing Folyu answers holds a key, its own or the owner’s', async ({ pag
   const sealed = (await db`select encrypted_key from app.stripe_connection`).map((row) => String(row.encrypted_key))
   await db.end()
   expect(sealed.length).toBeGreaterThan(0)
-  const keys = [desk.agency.key, ...sealed, ...['ENCRYPTION_KEY', 'SUPABASE_SECRET_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET', 'DATABASE_URL'].map((name) => own[name]!)]
+  const keys = [desk.agency.key, ...sealed, ...['ENCRYPTION_KEY', 'SUPABASE_SECRET_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'OUTBOX_API_KEY', 'OUTBOX_WEBHOOK_SECRET', 'DATABASE_URL'].map((name) => own[name]!)]
   for (const { from, body } of heard) {
     for (const key of keys) expect(body.includes(key), `${from} has ${key.slice(0, 8)}…`).toBe(false)
     expect(body.match(/\b(?:[rs]k|whsec|sb_secret)_(?:live_|test_)?[A-Za-z0-9]{12,}/)?.[0] ?? null, from).toBeNull()

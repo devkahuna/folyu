@@ -8,7 +8,7 @@ export function watchErrors() {
   if (!dsn || Sentry.isInitialized()) return
   Sentry.init({
     dsn,
-    environment: env().VERCEL_ENV ?? 'jobs',
+    environment: env().FLY_APP_NAME ? 'production' : 'jobs',
     tracesSampleRate: 0,
     // Only what we put in ourselves: no people, cookies, headers, bodies, queries or prompts
     dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, databaseQueryData: false, genAI: { inputs: false, outputs: false } },

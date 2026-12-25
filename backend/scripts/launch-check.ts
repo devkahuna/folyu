@@ -3,7 +3,6 @@
  * It reads, and changes nothing. It sends no email and touches no client. Run it again after every change.
  */
 import { resolveMx, resolveTxt } from 'node:dns/promises'
-import { Resend } from 'resend'
 import { FOUNDER, PRICES } from '@folyu/shared/prices'
 import type { DraftInput } from '../src/domain/draft'
 import { openClient } from '../src/db/connect'
@@ -60,7 +59,7 @@ export async function launchCheck() {
       })
       const [open] = await sql`select count(*)::int as n from pg_tables where schemaname = 'app' and not rowsecurity`
       if (open!.n) return wrong('Database', `${open!.n} tables have no row-level security. Run: npm run db:migrate`)
-      good('Database', `Up to date, with row-level security on${/:6543\//.test(e.DATABASE_URL) || !/supabase/.test(e.DATABASE_URL) ? '' : '. Use the transaction pooler (port 6543), or Vercel can run out of connections'}`)
+      good('Database', `Up to date, with row-level security on${/:6543\//.test(e.DATABASE_URL) || !/supabase/.test(e.DATABASE_URL) ? '' : '. Use the transaction pooler (port 6543), or the app can run out of connections'}`)
     } finally {
       await sql.end({ timeout: 5 })
     }
@@ -90,37 +89,39 @@ export async function launchCheck() {
   })
 
   await check('Email out', async () => {
-    const gaps = missing(['RESEND_API_KEY', 'FROM_ADDRESS'])
+    const gaps = missing(['OUTBOX_API_KEY', 'FROM_ADDRESS'])
     if (gaps.length) return wrong('Email out', `Set ${gaps.join(', ')}`)
-    const resend = new Resend(e.RESEND_API_KEY)
-    const { data, error } = await resend.domains.list()
-    if (!data) return wrong('Email out', error.name === 'restricted_api_key' ? 'This key can only send. Make one with Full access, or replies from clients can’t be read' : `Resend says: ${error.message}`)
-    const [from, reply] = [domainOf(e.FROM_ADDRESS!), e.REPLY_DOMAIN?.toLowerCase()]
-    const domain = data.data.find((d) => d.name.toLowerCase() === from)
-    if (!domain) wrong('Email out', `Add ${from} as a domain in Resend, or change FROM_ADDRESS`)
-    else if (domain.status !== 'verified') wrong('Email out', `${from} isn’t verified yet (${domain.status}). Add the DNS records Resend shows`)
-    else if (domain.open_tracking || domain.click_tracking) wrong('Email out', `Switch open and click tracking off for ${from}. Our privacy page says we don’t track`)
-    else good('Email out', `${from} is verified, and tracking is off`)
+    if (e.OUTBOX_API_KEY!.startsWith('mk_test_')) return wrong('Email out', 'This is a test key, so nothing is delivered. Make a live, Full access key in Outbox Stack: Developers')
+    const base = (e.OUTBOX_BASE_URL ?? 'https://outboxstack.app').replace(/\/$/, '')
+    const auth = { headers: { authorization: `Bearer ${e.OUTBOX_API_KEY}` }, signal: AbortSignal.timeout(15_000) }
+    const settings = await fetch(`${base}/v1/org`, auth)
+    if (settings.status === 401) return wrong('Email out', 'Outbox Stack refuses the key. Copy it again from Developers')
+    if (settings.status === 403) return wrong('Email out', 'This key can’t read the workspace. Make a Full access key in Outbox Stack: Developers')
+    if (!settings.ok) return wrong('Email out', `Outbox Stack answered ${settings.status} for the key`)
+    const { engagementTracking } = (await settings.json()) as { engagementTracking?: boolean }
+    if (engagementTracking !== false) return wrong('Email out', 'Switch open and click tracking off in Outbox Stack: Settings. Our privacy page says we don’t track')
+    const from = domainOf(e.FROM_ADDRESS!)
+    good('Email out', `The key works, and open and click tracking is off. Confirm ${from} is verified and the sender approved in Outbox Stack: Domains`)
 
+    const reply = e.REPLY_DOMAIN?.toLowerCase()
     if (!reply) wrong('Replies', 'Set REPLY_DOMAIN, or a client’s reply can’t pause anything')
     else {
-      const inbox = data.data.find((d) => d.name.toLowerCase() === reply)
       const mx = await resolveMx(reply).catch(() => [])
-      if (!inbox) wrong('Replies', `Add ${reply} as a domain in Resend and switch receiving on`)
-      else if (inbox.capabilities?.receiving !== 'enabled') wrong('Replies', `Switch receiving on for ${reply} in Resend`)
-      else if (!mx.length) wrong('Replies', `${reply} has no MX record yet. Copy it from the domain’s page in Resend`)
-      else good('Replies', `${reply} takes mail`)
+      const listed = await fetch(`${base}/v1/inbound/domains`, auth)
+      const domains = listed.ok ? (((await listed.json()) as { domains?: { hostname: string; status: string; records: { name: string; value: string; priority: number; found: boolean }[] }[] }).domains ?? []) : []
+      const host = domains.find((d) => d.hostname.toLowerCase() === reply)
+      if (listed.status === 403) {
+        if (!mx.length) wrong('Replies', `${reply} has no MX record yet. Add the one Outbox Stack shows`)
+        else good('Replies', `${reply} has an MX record. Check receiving in Outbox Stack: Domains`)
+      } else if (!listed.ok) wrong('Replies', `Outbox Stack answered ${listed.status} when asked about receiving`)
+      else if (!host) wrong('Replies', `Add ${reply} under Domains in Outbox Stack, choose Receive replies, and add the MX record it shows`)
+      else if (!mx.length) wrong('Replies', `${reply} has no MX record yet. Add ${host.records.map((r) => `${r.name} → ${r.value}`).join(', ') || 'the MX record Outbox Stack shows'}`)
+      else if (host.status !== 'active') wrong('Replies', `${reply} is still waiting for its MX record. Add it, then check again in Outbox Stack`)
+      else good('Replies', `${reply} takes mail through Outbox Stack`)
     }
 
-    const hooks = await resend.webhooks.list()
-    const hook = hooks.data?.data.find((h) => h.endpoint === `${e.APP_URL?.replace(/\/$/, '')}/api/webhooks/resend`)
-    const wanted = ['email.received', 'email.bounced', 'email.complained', 'email.suppressed', 'email.failed'] as const
-    const lacking = wanted.filter((w) => !hook?.events?.includes(w))
-    if (!hook) wrong('Email webhook', `Add a webhook in Resend to ${e.APP_URL ?? 'your address'}/api/webhooks/resend with ${wanted.join(', ')}`)
-    else if (hook.status !== 'enabled') wrong('Email webhook', 'It’s there but switched off')
-    else if (lacking.length) wrong('Email webhook', `Also send it: ${lacking.join(', ')}`)
-    else if (!e.RESEND_WEBHOOK_SECRET?.startsWith('whsec_')) wrong('Email webhook', 'Set RESEND_WEBHOOK_SECRET to its signing secret (whsec_…)')
-    else good('Email webhook', 'Replies, bounces and complaints reach us')
+    if (!e.OUTBOX_WEBHOOK_SECRET?.startsWith('whsec_')) wrong('Email webhook', 'Set OUTBOX_WEBHOOK_SECRET to the webhook’s signing secret (whsec_…)')
+    else good('Email webhook', `A signing secret is set. Point ${e.APP_URL ?? 'your address'}/api/webhooks/outbox at Outbox Stack and send it: email.received, message.bounced, message.complained, message.suppressed, message.failed`)
   })
 
   await check('Email trust', async () => {

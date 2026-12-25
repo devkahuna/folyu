@@ -1,6 +1,6 @@
 /**
  * Folyu on your own machine, with no accounts: npm run stack
- * A real Postgres, the app and its jobs. Stripe, Resend and Supabase's sign-in server are played by dev/.
+ * A real Postgres, the app and its jobs. Stripe, Outbox Stack and Supabase's sign-in server are played by dev/.
  *
  *   --built   run the app you built with `npm run build` instead of the development server
  *   --fresh   start again with an empty database
@@ -30,7 +30,7 @@ const DIR = resolve(ROOT, process.env.LOCAL_DIR ?? '.local')
 const PORT = Number(process.env.PORT ?? 3000)
 const say = (text: string) => console.log(`\x1b[1mstack\x1b[0m  ${text}`)
 
-if (process.env.VERCEL || process.env.TRIGGER_SECRET_KEY) throw new Error('This is for your own machine only.')
+if (process.env.FLY_APP_NAME || process.env.TRIGGER_SECRET_KEY) throw new Error('This is for your own machine only.')
 if (has('--built') && !existsSync(join(ROOT, 'frontend/.next/BUILD_ID'))) throw new Error('Run `npm run build` first.')
 if (has('--fresh')) rmSync(DIR, { recursive: true, force: true })
 mkdirSync(DIR, { recursive: true })
@@ -55,10 +55,16 @@ const WORLD_PORT = await freePort()
 const database = await startPostgres({ dir: `${DIR}/pg`, port: await freePort(), keep: true })
 await migrateDatabase(database.url)
 
-// Secrets for this machine, made once
+// Secrets for this machine, made once. A file from before Outbox Stack had its own hook keeps working.
 const saved = `${DIR}/secrets.json`
-if (!existsSync(saved)) writeFileSync(saved, JSON.stringify({ jwt: randomBytes(32).toString('hex'), encryption: randomBytes(32).toString('base64'), stripeHook: `whsec_${randomBytes(24).toString('hex')}`, resendHook: `whsec_${randomBytes(24).toString('base64')}` }))
-const secrets = JSON.parse(readFileSync(saved, 'utf8')) as { jwt: string; encryption: string; stripeHook: string; resendHook: string }
+const savedSecrets = existsSync(saved) ? (JSON.parse(readFileSync(saved, 'utf8')) as { jwt?: string; encryption?: string; stripeHook?: string; outboxHook?: string; resendHook?: string }) : {}
+const secrets = {
+  jwt: savedSecrets.jwt ?? randomBytes(32).toString('hex'),
+  encryption: savedSecrets.encryption ?? randomBytes(32).toString('base64'),
+  stripeHook: savedSecrets.stripeHook ?? `whsec_${randomBytes(24).toString('hex')}`,
+  outboxHook: savedSecrets.outboxHook ?? savedSecrets.resendHook ?? `whsec_${randomBytes(24).toString('base64')}`,
+}
+writeFileSync(saved, JSON.stringify(secrets))
 const apiKey = (role: string) => signToken({ role, iss: 'supabase', iat: 1_700_000_000, exp: 4_000_000_000 }, secrets.jwt)
 const inside = `http://127.0.0.1:${WORLD_PORT}`
 
@@ -68,7 +74,7 @@ const settings: Record<string, string> = {
   APP_URL: appUrl,
   LOCAL_WORLD_URL: WORLD_PATH,
   LOCAL_STRIPE_URL: inside,
-  RESEND_BASE_URL: `${inside}/resend`,
+  OUTBOX_BASE_URL: `${inside}/outbox`,
   DATABASE_URL: database.url,
   NEXT_PUBLIC_SUPABASE_URL: inside,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: apiKey('anon'),
@@ -76,8 +82,8 @@ const settings: Record<string, string> = {
   ENCRYPTION_KEY: secrets.encryption,
   STRIPE_SECRET_KEY: 'sk_test_pretend_folyu',
   STRIPE_WEBHOOK_SECRET: secrets.stripeHook,
-  RESEND_API_KEY: 're_pretend',
-  RESEND_WEBHOOK_SECRET: secrets.resendHook,
+  OUTBOX_API_KEY: 'mk_live_pretend',
+  OUTBOX_WEBHOOK_SECRET: secrets.outboxHook,
   FROM_ADDRESS: 'reminders@mail.folyu.example',
   REPLY_DOMAIN: 'reply.folyu.example',
   SUPPORT_EMAIL: 'hello@folyu.example',
@@ -85,7 +91,7 @@ const settings: Record<string, string> = {
   // Set to nothing on purpose, so no file with live settings can fill them in
   TRIGGER_SECRET_KEY: '',
   SENTRY_DSN: '',
-  VERCEL_ENV: '',
+  FLY_APP_NAME: '',
 }
 // A model works here too, if you set one: LLM_API_KEY, LLM_BASE_URL and LLM_MODEL
 Object.assign(process.env, settings)
@@ -182,7 +188,8 @@ world = await startWorld({
   publicUrl: `${appUrl}${WORLD_PATH}`,
   appUrl: `http://127.0.0.1:${APP_PORT}`,
   stripeWebhookSecret: secrets.stripeHook,
-  resendWebhookSecret: secrets.resendHook,
+  outboxWebhookSecret: secrets.outboxHook,
+  replyDomain: settings.REPLY_DOMAIN!,
   extra: async (request, response, url, body) => {
     if (!url.pathname.startsWith('/auth/v1')) return false
     const path = url.pathname.slice('/auth/v1'.length)
@@ -219,17 +226,18 @@ const front = await startFront({
 
 // The pretend Stripe, the mailbox and the people who signed up are kept beside the database, so a restart finds them again
 const KEPT = `${DIR}/world`
-const { stripe, resend } = world
+const { stripe, outbox } = world
 const parts = () => ({
   stripe: { accounts: stripe.accounts, products: stripe.products, prices: stripe.prices, coupons: stripe.coupons, subscriptions: stripe.subscriptions, sessions: stripe.sessions },
-  resend: { sent: resend.sent.slice(0, 500), received: resend.received },
+  outbox: { sent: outbox.sent.slice(0, 500), byId: outbox.byId },
   auth: auth.keep(),
 })
 const keep = () => writeFileSync(KEPT, serialize(parts()))
 if (existsSync(KEPT)) {
-  const kept = deserialize(readFileSync(KEPT)) as ReturnType<typeof parts>
+  const kept = deserialize(readFileSync(KEPT)) as ReturnType<typeof parts> & { resend?: { sent: typeof outbox.sent; byId?: typeof outbox.byId } }
   Object.assign(stripe, kept.stripe)
-  Object.assign(resend, kept.resend)
+  Object.assign(outbox, kept.outbox ?? kept.resend)
+  if (kept.resend?.byId) outbox.byId = kept.resend.byId
   auth.restore(kept.auth)
 } else {
   addSampleAgency(stripe)

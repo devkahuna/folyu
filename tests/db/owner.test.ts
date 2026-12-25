@@ -32,7 +32,7 @@ beforeAll(async () => {
 afterAll(() => closeWorld(world))
 beforeEach(() => {
   at('2027-01-11')
-  world.resend.sent = []
+  world.outbox.sent = []
 })
 
 describe('clients', () => {
@@ -97,8 +97,8 @@ describe('the editor', () => {
     const m = (await desk.asOwner(async (db) => loadMessage(db, await desk.workspace(), t.id)))!
     expect(m).toMatchObject({ from: 'Maya Cole (Fieldwork) via Folyu', to: 'dana@acme.test', footer: ['Fieldwork', '12 Canal St, Suite 4', 'New York, NY 10013'] })
     expect(await desk.asOwner(async (db) => sendTest(db, await desk.workspace(), desk.who, t.id, { subject: 'Mine', before: 'Hi Dana,\n\nMy own words.', after: 'Maya' }))).toEqual({ ok: true, text: `Sent to ${desk.email}.` })
-    expect(world.resend.sent).toHaveLength(1)
-    expect(world.resend.sent[0]).toMatchObject({ to: [desk.email], cc: [], subject: '[Test] Mine' })
+    expect(world.outbox.sent).toHaveLength(1)
+    expect(world.outbox.sent[0]).toMatchObject({ to: [desk.email], cc: [], subject: '[Test] Mine' })
     expect(await desk.live(invoice)).toMatchObject({ status: 'draft', version: t.version })
     expect((await desk.log()).map((l) => l.action)).toContain('test_sent')
   })
@@ -111,7 +111,7 @@ describe('the editor', () => {
     expect(await mine.asOwner(async (db) => loadMessage(db, await mine.workspace(), t.id))).toBeNull()
     expect(await mine.asOwner(async (db) => sendTest(db, await mine.workspace(), mine.who, t.id, { subject: 'x', before: 'y', after: '' }))).toMatchObject({ ok: false })
     expect(await mine.asOwner(async (db) => loadClient(db, await theirs.workspace(), t.customerId))).toBeNull()
-    expect(world.resend.sent).toHaveLength(0)
+    expect(world.outbox.sent).toHaveLength(0)
   })
 })
 
@@ -197,7 +197,7 @@ describe('around the edges', () => {
     expect(await saveLead({ email: 'Ada@North.test', company: 'Studio  North', amount: 'over $50,000' })).toEqual({ ok: true })
     const [lead] = await system().select().from(schema.auditLead).where(eq(schema.auditLead.email, 'ada@north.test'))
     expect(lead).toMatchObject({ company: 'Studio North', roughOverdue: 'over $50,000' })
-    expect(world.resend.sent[0]).toMatchObject({ to: ['hello@folyu.test'], replyTo: ['ada@north.test'], subject: 'Audit request from Studio North' })
+    expect(world.outbox.sent[0]).toMatchObject({ to: ['hello@folyu.test'], replyTo: ['ada@north.test'], subject: 'Audit request from Studio North' })
     at('2028-01-20')
     await clearOld()
     expect(await system().select().from(schema.auditLead).where(eq(schema.auditLead.email, 'ada@north.test'))).toHaveLength(0)

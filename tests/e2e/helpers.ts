@@ -1,7 +1,7 @@
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import type { SentMail } from '../../dev/pretend-resend'
+import type { SentMail } from '../../dev/pretend-outbox'
 import type { AgencyClient, Made } from '../../dev/sample-agency'
 import { isBusinessDay, nextOpen } from '../../backend/src/domain/business-time'
 import { addDays, dayIn, daysBetween, mondayOf, type Day } from '@folyu/shared/dates'
@@ -102,7 +102,7 @@ export async function openDesk(page: Page, clients: AgencyClient[], { live = tru
       return page.getByRole('article', { name: new RegExp(`^${client}`) })
     },
     /** Emails that reached this client, newest first. */
-    toClient: async (address: string, since?: Date) => (await world.mail(address)).filter((m) => m.replyTo.includes(email) && (!since || new Date(m.at) >= since)),
+    toClient: async (address: string, since?: Date) => (await world.mail(address)).filter((m) => / via Folyu" </.test(m.from) && (!since || new Date(m.at) >= since)),
     toMe: async (subject: RegExp) => (await world.mail(email)).filter((m) => subject.test(m.subject)),
   }
 }

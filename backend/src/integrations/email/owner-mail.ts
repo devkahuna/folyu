@@ -33,5 +33,5 @@ ${m.after ? paragraphs(m.after) : ''}
 </div>
 <p style="margin:18px 0 0;font-size:13px;color:#5D6358">Invoice follow-ups you approve.${env().COMPANY_ADDRESS ? `<br>${escapeHtml(env().COMPANY_ADDRESS!)}` : ''}</p>
 </div></body></html>`
-  return { from: address('Folyu', bare(env().FROM_ADDRESS ?? '')), to: [m.to], cc: [], replyTo: m.replyTo ? [m.replyTo] : env().SUPPORT_EMAIL ? [env().SUPPORT_EMAIL!] : [], subject: m.subject, text, html, headers: {} }
+  return { from: address('Folyu', bare(env().FROM_ADDRESS ?? '')), to: [m.to], cc: [], replyTo: m.replyTo ? [bare(m.replyTo)] : env().SUPPORT_EMAIL ? [bare(env().SUPPORT_EMAIL!)] : [], subject: m.subject, text, html, headers: {} }
 }

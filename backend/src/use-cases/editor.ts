@@ -7,7 +7,7 @@ import { now } from '../lib/clock'
 import { buildClientMessage } from '../integrations/email/client-message'
 import { features } from '../lib/env'
 import { sendEmail } from '../integrations/email/send'
-import { pageUrl, stopUrl } from '../lib/links'
+import { pageUrl, replyAddress, stopUrl } from '../lib/links'
 import { judge, loadCase, sendTime, todayIn, whoIs } from './cases'
 import { textOf, type Problem } from './drafts'
 import { audit } from './record'
@@ -62,7 +62,7 @@ export async function loadMessage(db: Db, w: Workspace, id: string): Promise<Mes
     from: `${w.ownerName || w.companyName} (${w.companyName}) via Folyu`,
     to: c.email,
     cc: c.ccEmails,
-    replyTo: w.replyToEmail,
+    replyTo: replyAddress(i.replyToken) ?? w.replyToEmail,
     subject: text.subject,
     ...splitAtLink(text.body),
     linkText: LINK_TEXT,
@@ -83,7 +83,7 @@ export async function sendTest(db: Db, w: Workspace, who: { userId: string; work
   const found = t && (await loadCase(db, w.id, t.invoiceId))
   if (!t || !found) return { ok: false, problem: 'We can’t find that message.' }
   const { customer: c, invoice: i } = found
-  const mail = buildClientMessage({ ownerName: w.ownerName || w.companyName, company: w.companyName, replyTo: w.replyToEmail, replyAddress: null, postalAddress: w.postalAddress ?? '', to: c.email ?? 'no address yet', cc: c.ccEmails, subject: text.subject, body: joinAtLink(text.before, text.after), pageUrl: pageUrl(i.pageId), stopUrl: stopUrl(i.pageId, true), test: { ownerEmail: w.ownerEmail } })
+  const mail = buildClientMessage({ ownerName: w.ownerName || w.companyName, company: w.companyName, replyAddress: replyAddress(i.replyToken), postalAddress: w.postalAddress ?? '', to: c.email ?? 'no address yet', cc: c.ccEmails, subject: text.subject, body: joinAtLink(text.before, text.after), pageUrl: pageUrl(i.pageId), stopUrl: stopUrl(i.pageId, true), test: { ownerEmail: w.ownerEmail } })
   const result = await sendEmail(mail, `test-${crypto.randomUUID()}`)
   if (!result.ok) return { ok: false, problem: 'The email service didn’t take it. Try again in a minute.' }
   await audit(db, { workspaceId: w.id, actor: 'owner', userId: who.userId, action: 'test_sent', entity: 'message', entityId: t.id, details: { tone: t.tone } })

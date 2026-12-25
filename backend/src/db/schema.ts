@@ -208,7 +208,7 @@ export const invoice = app.table(
 )
 
 /** What was handed to the email provider. Kept only while a send is in the air, so a retry sends the same bytes. */
-export type Outgoing = { from: string; to: string[]; cc: string[]; replyTo: string[]; subject: string; text: string; html: string; headers: Record<string, string> }
+export type Outgoing = { from: string; to: string[]; cc: string[]; replyTo: string[]; subject: string; text: string; html: string; headers: Record<string, string>; /** Outbox Stack returns these with every delivery event. */ metadata?: Record<string, string> }
 
 export type PositionBefore = { currentStep: number; lastOverdueOn: string | null; lastTone: Tone | null; missedPromise: string | null; snoozedUntil: string | null }
 

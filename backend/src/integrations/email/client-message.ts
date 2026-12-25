@@ -10,7 +10,7 @@ import { address, bare, escapeHtml, paragraphs } from './format'
 export type ClientMessage = {
   ownerName: string
   company: string
-  replyTo: string
+  /** Folyu's address for this invoice, such as r-7f3k9q@reply.example.com. Replies arrive with it and are passed on. */
   replyAddress: string | null
   postalAddress: string
   to: string
@@ -45,8 +45,8 @@ ${paragraphs(after)}
     from,
     to: [m.test ? m.test.ownerEmail : m.to],
     cc: m.test ? [] : m.cc,
-    // The owner first: some mail apps only use the first address, and an owner must never miss a reply.
-    replyTo: [m.replyTo, ...(m.replyAddress ? [address(m.company, m.replyAddress)] : [])],
+    // Replies come to Folyu's address for this invoice. Folyu pauses the chase and passes a real reply to the owner.
+    replyTo: m.replyAddress ? [m.replyAddress] : [],
     subject: m.test ? `[Test] ${m.subject}` : m.subject,
     text,
     html,

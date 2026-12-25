@@ -27,7 +27,7 @@ import { audit, measure } from './record'
 const { touch, invoice, stripeConnection, subscription, suppression } = schema
 
 const STUCK_MINUTES = 5
-/** Resend remembers an idempotency key for 24 hours. After that a retry could be a second email. */
+/** After a day of not knowing, ask the owner rather than risk sending twice. */
 const SAFE_RETRY_HOURS = 23
 
 export type Outcome = 'sent' | 'aborted' | 'waiting' | 'back_to_owner' | 'taken' | 'failed'
@@ -47,7 +47,7 @@ export async function dispatchDue(): Promise<Record<Outcome, number>> {
     .orderBy(asc(touch.scheduledFor))
     .limit(100)
   const tally: Record<Outcome, number> = { sent: 0, aborted: 0, waiting: 0, back_to_owner: 0, taken: 0, failed: 0 }
-  // One after the other: a few a minute is plenty, and Resend allows only a few requests a second
+  // One after the other: a few a minute is plenty, and Outbox Stack allows 1,200 requests a minute
   for (const { id } of due) {
     try {
       tally[await dispatchOne(id)]++
@@ -171,10 +171,14 @@ async function deliver(db: Db, t: Touch, found: Case, at: Date): Promise<Outcome
   const text = textOf(t)
   const current = sameFacts(t.facts, facts) ? text : { subject: refreshFacts(text.subject, t.facts, facts), body: refreshFacts(text.body, t.facts, facts) }
   const cc = c.ccEmails.length ? await withoutStopped(db, w.id, c.ccEmails) : []
-  // A retry sends exactly what the first try sent, or Resend could not recognize it
+  // A retry sends exactly what the first try sent, with the same key, so Outbox Stack recognizes it
   const outgoing: Outgoing =
     t.outgoing ??
-    buildClientMessage({ ownerName: w.ownerName || w.companyName, company: w.companyName, replyTo: w.replyToEmail, replyAddress: replyAddress(i.replyToken), postalAddress: w.postalAddress ?? '', to: c.email, cc, ...current, pageUrl: pageUrl(i.pageId), stopUrl: stopUrl(i.pageId, t.isTest), test: t.isTest ? { ownerEmail: w.ownerEmail } : null })
+    ({
+      ...buildClientMessage({ ownerName: w.ownerName || w.companyName, company: w.companyName, replyAddress: replyAddress(i.replyToken), postalAddress: w.postalAddress ?? '', to: c.email, cc, ...current, pageUrl: pageUrl(i.pageId), stopUrl: stopUrl(i.pageId, t.isTest), test: t.isTest ? { ownerEmail: w.ownerEmail } : null }),
+      // Delivery events carry this back, so a bounce names its message even when the provider's id is new.
+      metadata: { message: t.id },
+    } satisfies Outgoing)
   await db.update(touch).set({ outgoing, firstAttemptAt: t.firstAttemptAt ?? at, attempts: t.attempts + 1 }).where(eq(touch.id, t.id))
 
   const result = await sendEmail(outgoing, t.idempotencyKey)

@@ -31,7 +31,7 @@ beforeAll(async () => {
 afterAll(() => closeWorld(world))
 beforeEach(() => {
   at('2027-01-11')
-  world.resend.sent = []
+  world.outbox.sent = []
 })
 
 const pay = async (desk: Desk, interval: 'month' | 'year' = 'month') => {

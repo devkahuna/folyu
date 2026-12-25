@@ -20,16 +20,16 @@ export async function openWorld(): Promise<World> {
     DATABASE_URL: inject('databaseUrl'),
     LOCAL_STACK: '1',
     LOCAL_STRIPE_URL: world.url,
-    RESEND_BASE_URL: `${world.url}/resend`,
-    RESEND_API_KEY: 're_test_pretend',
-    RESEND_WEBHOOK_SECRET: `whsec_${Buffer.from('a secret for tests only').toString('base64')}`,
+    OUTBOX_BASE_URL: `${world.url}/outbox`,
+    OUTBOX_API_KEY: 'mk_live_pretend',
+    OUTBOX_WEBHOOK_SECRET: `whsec_${Buffer.from('a secret for tests only').toString('base64')}`,
     FROM_ADDRESS: 'hello@mail.folyu.test',
     REPLY_DOMAIN: 'reply.folyu.test',
     APP_URL: 'https://app.folyu.test',
     ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     LOG_LEVEL: process.env.LOG_LEVEL ?? 'silent',
   })
-  for (const name of ['LLM_API_KEY', 'STRIPE_SECRET_KEY', 'TRIGGER_SECRET_KEY', 'VERCEL', 'VERCEL_ENV', 'SENTRY_DSN']) delete process.env[name]
+  for (const name of ['LLM_API_KEY', 'STRIPE_SECRET_KEY', 'TRIGGER_SECRET_KEY', 'FLY_APP_NAME', 'SENTRY_DSN']) delete process.env[name]
   return world
 }
 export async function closeWorld(world: World) {
@@ -74,9 +74,12 @@ export async function openDesk(world: World, change: WorkspaceChange = {}) {
     live: async (stripe: { id: string }) => (await desk.touches(stripe)).find((t) => ['draft', 'queued', 'sending', 'snoozed'].includes(t.status)),
     events: () => db.select().from(schema.clientEvent).where(eq(schema.clientEvent.workspaceId, w.id)).orderBy(desc(schema.clientEvent.createdAt)),
     log: async () => (await db.select().from(schema.auditLog).where(eq(schema.auditLog.workspaceId, w.id))).map((l) => ({ action: l.action, actor: l.actor, userId: l.actorUserId, details: l.details })),
-    /** Emails to clients: anything that wasn't sent to this owner. */
-    toClients: () => world.resend.sent.filter((m) => m.replyTo.includes(email) && !m.to.includes(email)),
-    toOwner: () => world.resend.sent.filter((m) => m.to.includes(email)),
+    /** Emails to this workspace's clients, not another test's. Every client of this desk has a Stripe email. */
+    toClients: () => {
+      const mine = new Set([...account.customers.values()].flatMap((c) => (c.email ? [c.email.toLowerCase()] : [])))
+      return world.outbox.sent.filter((m) => / via Folyu" </.test(m.from) && m.to.some((a) => mine.has(a.toLowerCase())))
+    },
+    toOwner: () => world.outbox.sent.filter((m) => m.to.includes(email)),
   }
   return desk
 }

@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { DateTime, IANAZone } from 'luxon'
 import { now } from '../backend/src/lib/clock'
-import type { SentMail } from './pretend-resend'
+import type { SentMail } from './pretend-outbox'
 import type { FakeAccount, FakeInvoice } from './pretend-stripe'
 import { addAgency, SAMPLE_KEY, type AgencyClient } from './sample-agency'
 import { WORLD_PATH as AT } from './front'
@@ -37,7 +37,7 @@ const CLOSED = ['paid', 'void', 'uncollectible']
 const left = (i: FakeInvoice) => i.total - i.payments.filter((p) => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0)
 
 export function pages(world: () => World, moves: Moves, appUrl: string) {
-  const owners = () => new Set(world().resend.sent.filter((m) => /^"?Folyu"? </.test(m.from)).flatMap((m) => m.to))
+  const owners = () => new Set(world().outbox.sent.filter((m) => /^"?Folyu"? </.test(m.from)).flatMap((m) => m.to))
   const forOwner = (m: SentMail) => m.to.some((t) => owners().has(t))
   const account = (): FakeAccount => world().stripe.accounts[0]!
   const day = (d: Date) => DateTime.fromJSDate(d, { zone: moves.zone })
@@ -45,13 +45,13 @@ export function pages(world: () => World, moves: Moves, appUrl: string) {
   const nameOf = (i: FakeInvoice) => account().customers.get(i.customer)?.business_name ?? 'Somebody'
 
   const home = () => {
-    const { resend, stripe } = world()
+    const { outbox, stripe } = world()
     const invoices = [...account().invoices.values()].sort((a, b) => a.due! - b.due!)
     const open = invoices.filter((i) => !CLOSED.includes(i.status))
     const today = day(now()).startOf('day')
     const next = nextMorning()
     const works = account().keys.get(SAMPLE_KEY)?.working
-    const mail = resend.sent.slice(0, 60).map((m) => `<li><a href="${AT}/mail/${m.id}"><span class="tag ${forOwner(m) ? 'owner' : ''}">${forOwner(m) ? 'To you' : 'To a client'}</span><span><b>${esc(m.subject)}</b></span><small>${day(new Date(m.at)).toFormat('LLL d, h:mm a')}</small><span class="sub">${esc(m.to.join(', '))}</span></a></li>`)
+    const mail = outbox.sent.slice(0, 60).map((m) => `<li><a href="${AT}/mail/${m.id}"><span class="tag ${forOwner(m) ? 'owner' : ''}">${forOwner(m) ? 'To you' : 'To a client'}</span><span><b>${esc(m.subject)}</b></span><small>${day(new Date(m.at)).toFormat('LLL d, h:mm a')}</small><span class="sub">${esc(m.to.join(', '))}</span></a></li>`)
     const rows = open.map((i) => {
       const late = Math.floor(today.diff(day(new Date(i.due! * 1000)).startOf('day'), 'days').days)
       const waiting = i.payments.some((p) => p.status === 'open')
@@ -84,10 +84,11 @@ export function pages(world: () => World, moves: Moves, appUrl: string) {
     const client = !forOwner(m)
     // Our own addresses become plain paths, so a link works wherever this page is shown
     const body = (m.html || `<pre style="font:15px/1.5 system-ui;white-space:pre-wrap">${esc(m.text)}</pre>`).replaceAll(appUrl, '')
-    const reply = m.replyTo.length
-      ? `<div class="two"><section><h2>${client ? 'Reply as the client' : 'Reply, as the client would'}</h2><form method="post" action="${AT}/do/reply" style="display:grid;gap:10px;margin-top:8px"><input type="hidden" name="id" value="${m.id}"><textarea name="text" aria-label="The reply">Hi, this is with our accounts team. You should see it on Friday.</textarea><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="only" value="1" style="width:auto;min-height:0;margin:0"> Their mail app answers only the first address</label><span><button class="main">Send the reply</button></span></form></section>
+    const reply =
+      client && m.replyTo.length
+        ? `<div class="two"><section><h2>Reply as the client</h2><form method="post" action="${AT}/do/reply" style="display:grid;gap:10px;margin-top:8px"><input type="hidden" name="id" value="${m.id}"><textarea name="text" aria-label="The reply">Hi, this is with our accounts team. You should see it on Friday.</textarea><span><button class="main">Send the reply</button></span></form></section>
 <section><h2>Or something goes wrong</h2><div class="row">${button('/do/bounce', 'The address doesn’t exist', { id: m.id })}${button('/do/complain', 'They mark it as spam', { id: m.id })}${button('/do/away', 'An out-of-office answer', { id: m.id })}</div></section></div>`
-      : ''
+        : ''
     return page(m.subject, `<section><h1>${esc(m.subject)}</h1><dl><dt>From</dt><dd>${esc(m.from)}</dd><dt>To</dt><dd>${esc(m.to.join(', '))}</dd>${m.cc.length ? `<dt>Copy</dt><dd>${esc(m.cc.join(', '))}</dd>` : ''}${m.replyTo.length ? `<dt>Replies go to</dt><dd>${esc(m.replyTo.join(', '))}</dd>` : ''}<dt>Sent</dt><dd>${day(new Date(m.at)).toFormat('cccc, LLLL d, h:mm a')}</dd>${m.attachments.length ? `<dt>Attached</dt><dd>${esc(m.attachments.map((a) => a.filename).join(', '))}</dd>` : ''}</dl><iframe title="The email" sandbox="allow-same-origin" srcdoc="${esc(body)}"></iframe><script>const mail=document.querySelector('iframe');const ready=()=>{const d=mail.contentDocument;mail.style.height=d.documentElement.scrollHeight+20+'px';d.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(a){e.preventDefault();location.href=a.getAttribute('href')}})};mail.contentDocument?.readyState==='complete'&&mail.contentDocument.body?.innerHTML?ready():mail.addEventListener('load',ready)</script><details style="margin-top:12px"><summary>Plain text version</summary><pre style="white-space:pre-wrap">${esc(m.text)}</pre></details></section>${reply}`, null)
   }
 
@@ -103,7 +104,7 @@ export function pages(world: () => World, moves: Moves, appUrl: string) {
     )
 
   return async (request: IncomingMessage, response: ServerResponse, url: URL, body: string): Promise<boolean> => {
-    const { stripe, resend } = world()
+    const { stripe, outbox } = world()
     const html = (text: string, status = 200) => {
       response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
       response.end(text)
@@ -124,9 +125,9 @@ export function pages(world: () => World, moves: Moves, appUrl: string) {
     if (request.method === 'GET') {
       if (path === '/') return html(home())
       // For the browser tests: the same things as data
-      if (path === '/api/mail') return json(resend.sent.filter((m) => !url.searchParams.get('to') || m.to.includes(url.searchParams.get('to')!)))
+      if (path === '/api/mail') return json(outbox.sent.filter((m) => !url.searchParams.get('to') || m.to.includes(url.searchParams.get('to')!)))
       if (path === '/api/clock') return json({ now: now().toISOString(), busy: moves.busy() !== null })
-      const mail = resend.sent.find((m) => path === `/mail/${m.id}`)
+      const mail = outbox.sent.find((m) => path === `/mail/${m.id}`)
       if (mail) return html(mailPage(mail))
       const pay = path.match(/^\/pay\/(\w+)$/)
       const invoice = pay && stripe.find(pay[1]!)
@@ -155,8 +156,8 @@ export function pages(world: () => World, moves: Moves, appUrl: string) {
     if (request.method !== 'POST' || !path.startsWith('/do/')) return false
     const form = new URLSearchParams(body)
     const get = (name: string) => form.get(name) ?? ''
-    const mail = resend.sent.find((m) => m.id === get('id'))
-    const reply = (text: string, to: string[], headers: Record<string, string> = {}) => resend.receive({ from: mail!.to[0]!, to, subject: `Re: ${mail!.subject}`, text, headers })
+    const mail = outbox.sent.find((m) => m.id === get('id'))
+    const reply = (text: string, to: string[], headers: Record<string, string> = {}) => outbox.receive({ from: mail!.to[0]!, to, subject: `Re: ${mail!.subject}`, text, headers })
     switch (path.slice(4)) {
       case 'pay':
       case 'bank': {
@@ -189,16 +190,16 @@ export function pages(world: () => World, moves: Moves, appUrl: string) {
         await moves.pressed()
         return go('/')
       case 'reply':
-        await reply(get('text'), get('only') ? mail!.replyTo.slice(0, 1) : mail!.replyTo)
+        await reply(get('text'), mail!.replyTo)
         return go('/')
       case 'away':
         await reply('I’m out of the office until January 4.', mail!.replyTo, { 'auto-submitted': 'auto-replied' })
         return go('/')
       case 'bounce':
-        await resend.webhook('email.bounced', { email_id: mail!.id, to: mail!.to.slice(0, 1), bounce: { type: 'Permanent', subType: 'General', message: 'The address doesn’t exist' } })
+        await outbox.bounce(mail!)
         return go('/')
       case 'complain':
-        await resend.webhook('email.complained', { email_id: mail!.id, to: mail!.to.slice(0, 1) })
+        await outbox.complain(mail!)
         return go('/')
       case 'zone': {
         const known = IANAZone.isValidZone(get('zone')) && !/^(Etc\/)?(UTC|GMT)$/.test(get('zone'))

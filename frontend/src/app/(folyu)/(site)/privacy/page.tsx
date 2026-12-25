@@ -9,10 +9,10 @@ export default function PrivacyPage() {
   const on = features()
   // Only who really gets something: the last three are switched on by their settings
   const companies: [string, string][] = [
-    ['Vercel', 'runs the website and the app'],
+    ['Fly.io', 'runs the website and the app'],
     ['Supabase', 'holds the database and signs you in'],
     ['Trigger.dev', 'runs the timed jobs: reading Stripe, sending what’s due'],
-    ['Resend', 'sends our email and receives clients’ replies'],
+    ['Outbox Stack', 'sends our email and receives clients’ replies'],
     ...(on.billing ? ([['Stripe', 'takes your payment for Folyu']] as [string, string][]) : []),
     ...(e.SENTRY_DSN ? ([['Sentry', 'tells us when something breaks, with email addresses and keys taken out']] as [string, string][]) : []),
     ...(on.model ? ([[e.LLM_PROVIDER_NAME ?? 'A language model provider', 'writes drafts from the facts of an invoice']] as [string, string][]) : []),
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
       <h2>What we don’t hold</h2>
       <ul>
         <li>Card numbers or bank details. Your clients pay on Stripe’s page, and so do you.</li>
-        <li>The text of clients’ replies. We note that a reply came and pause. If you weren’t on it, we pass it to you by email and don’t keep a copy.</li>
+        <li>The text of clients’ replies. We note that a reply came, pause, and pass it to you at your reply address. We don’t keep a copy.</li>
         <li>Whether a client opened an email. We don’t track opens or clicks. We do count how often a client’s invoice page is opened.</li>
       </ul>
 
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
       <p>The ones that keep you signed in. There’s no advertising or analytics cookie, on our pages or on your clients’ page.</p>
 
       <h2>How long we keep it</h2>
-      <p>As long as you have a workspace. Delete it under Settings and everything above goes at once, your Stripe key included. Copies in database backups run out by themselves within 30 days. Stripe keeps its own records of your payments to us.</p>
+      <p>As long as you have a workspace. Delete it under Settings and everything above goes at once, your Stripe key included. Copies in database backups run out by themselves within 30 days. Stripe keeps its own records of your payments to us. Outbox Stack keeps an incoming reply for 30 days, then deletes it.</p>
       <p>If you asked for an audit on our front page and never made a workspace, we delete that request after 12 months, or sooner if you ask.</p>
 
       <h2>If you got a message through Folyu</h2>

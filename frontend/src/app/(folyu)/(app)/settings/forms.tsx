@@ -48,7 +48,7 @@ export const CompanyForm = (v: { companyName: string; ownerName: string; postalA
           <Field label="Your name" name="ownerName" defaultValue={v.ownerName} autoComplete="name" problem={problem('ownerName')} />
         </div>
         <Area label="Postal address" name="postalAddress" rows={3} help="It goes at the foot of every message. US email law asks for it." defaultValue={v.postalAddress} autoComplete="street-address" problem={problem('postalAddress')} />
-        <Field label="Where replies go" name="replyToEmail" type="email" defaultValue={v.replyToEmail} help="When a client replies, it lands here." problem={problem('replyToEmail')} />
+        <Field label="Where replies go" name="replyToEmail" type="email" defaultValue={v.replyToEmail} help="Folyu receives replies and passes them to this address." problem={problem('replyToEmail')} />
       </>
     )}
   </SaveForm>

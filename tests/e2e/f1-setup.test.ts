@@ -77,8 +77,8 @@ test('F1: from sign-up to the first message to a client', async ({ page }) => {
     expect(mails).toHaveLength(1)
     const [m] = mails
     expect(m!.from).toMatch(/^"Maya Cole \(Fieldwork\) via Folyu" </)
-    expect(m!.replyTo[0]).toBe(me)
-    expect(m!.replyTo).toHaveLength(2)
+    expect(m!.replyTo).toHaveLength(1)
+    expect(m!.replyTo[0]).toMatch(/^r-[\w-]+@reply\.folyu\.example$/)
     expect(m!.subject).toBe('Invoice #1002, Phase 2 identity')
     for (const words of ['Hi Dana,', '$6,800', '12 Canal St, Suite 4', 'Stop reminders to this address']) expect(m!.text).toContain(words)
     expect(linkIn(m!, '/p/')).toContain('/p/')

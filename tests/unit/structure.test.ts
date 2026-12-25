@@ -21,19 +21,21 @@ const MAY_USE: Record<string, string[]> = {
 const TYPES_FROM = ['backend/use-cases', 'backend/db']
 
 const doors = (JSON.parse(readFileSync('backend/package.json', 'utf8')) as { exports: Record<string, string> }).exports
-const files = ['shared', 'backend', 'frontend'].flatMap((part) => readdirSync(`${part}/src`, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => join(part, 'src', f)))
+/** Windows hands back backslashes; the rules in this file are written with slashes. */
+const posix = (path: string) => path.replaceAll('\\', '/')
+const files = ['shared', 'backend', 'frontend'].flatMap((part) => readdirSync(`${part}/src`, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => posix(join(part, 'src', f))))
 type Import = { from: string; to: string; typeOnly: boolean }
 
 /** The file behind an import of our own, or null for a package from outside. */
 function target(from: string, spec: string): string | null {
-  if (spec.startsWith('.')) return normalize(join(dirname(from), spec))
-  if (spec.startsWith('@/')) return join('frontend/src', spec.slice(2))
-  if (spec.startsWith('@folyu/shared/')) return join('shared/src', spec.slice('@folyu/shared/'.length))
+  if (spec.startsWith('.')) return posix(normalize(join(dirname(from), spec)))
+  if (spec.startsWith('@/')) return posix(join('frontend/src', spec.slice(2)))
+  if (spec.startsWith('@folyu/shared/')) return posix(join('shared/src', spec.slice('@folyu/shared/'.length)))
   if (!spec.startsWith('@folyu/backend/')) return null
   const door = `./${spec.slice('@folyu/backend/'.length)}`
   const [pattern, path] = Object.entries(doors).find(([p]) => p === door || (p.endsWith('/*') && door.startsWith(p.slice(0, -1)))) ?? []
   if (!pattern || !path) return `closed: ${spec}`
-  return join('backend', path.replace('*', door.slice(pattern.length - 1)))
+  return posix(join('backend', path.replace('*', door.slice(pattern.length - 1))))
 }
 const imports: Import[] = files.flatMap((from) =>
   [...readFileSync(from, 'utf8').matchAll(/^\s*(?:import|export)\s+(type\s+)?[^'"]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'|import\('([^']+)'\)/gm)].flatMap((m) => {
@@ -82,7 +84,7 @@ describe('one place for each thing that could do harm', () => {
     expect(using(/\bopenKey\(|\bdecrypt\(/)).toEqual(['backend/src/integrations/owner-stripe.ts', 'backend/src/lib/crypto.ts'])
   })
   it('only one module sends email, and only the dispatcher sends to clients', () => {
-    expect(using(/emails\.send\(/)).toEqual(['backend/src/integrations/email/send.ts'])
+    expect(using(/\/v1\/messages/)).toEqual(['backend/src/integrations/email/send.ts'])
     expect(using(/buildClientMessage\(/)).toEqual(['backend/src/integrations/email/client-message.ts', 'backend/src/use-cases/dispatch.ts', 'backend/src/use-cases/editor.ts'])
   })
   it('a message is put in the queue by the owner, by the Dial, or back by the dispatcher', () => {

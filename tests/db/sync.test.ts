@@ -185,9 +185,16 @@ describe('a pasted key', () => {
   })
 
   it('is refused in production when it’s a test key', async () => {
-    process.env.VERCEL_ENV = 'production'
-    expect(await refused('rk_test_abcdefghijkl')).toContain('That’s a test key')
-    delete process.env.VERCEL_ENV
+    const [local, node] = [process.env.LOCAL_STACK, process.env.NODE_ENV]
+    process.env.NODE_ENV = 'production'
+    delete process.env.LOCAL_STACK
+    try {
+      expect(await refused('rk_test_abcdefghijkl')).toContain('That’s a test key')
+    } finally {
+      if (local === undefined) delete process.env.LOCAL_STACK
+      else process.env.LOCAL_STACK = local
+      process.env.NODE_ENV = node
+    }
   })
 
   it('is stored encrypted, bound to its workspace, and shows the account’s name', async () => {
