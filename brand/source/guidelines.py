@@ -1,5 +1,7 @@
 """builds ../folyu-brand-guidelines.pdf; give page numbers to preview only those pages"""
 from kit import *
+from pathlib import Path
+import tempfile
 import sys
 c=C
 CSS=FONT+VARS+'''
@@ -187,15 +189,15 @@ pg(at(96,84,1300,'<h2>Clients see the agency, not Folyu</h2>')+at(96,196,640,mai
  +at(96,794,1300,'<p class="mut sm">Names, amounts and dates throughout this guide are made up.</p>'))
 
 # 18 icons and images
-im=lambda f,st:f'<img src="file://{ROOT}/{f}" style="display:block;{st}">'
-tab=f'<div style="background:#DEDACD;border-radius:12px 12px 0 0;padding:10px 10px 0;width:430px"><div style="background:#fff;border-radius:10px 10px 0 0;padding:12px 16px;display:flex;gap:12px;align-items:center;font-size:18px;width:300px">{sm(20)}<span>Inbox, Folyu</span><span class="mut" style="margin-left:auto">×</span></div></div><div style="background:#fff;height:54px;width:430px;border-radius:0 0 12px 12px;display:flex;align-items:center;padding:0 18px;font-size:18px" class="mut">getfolyu.com</div>'
-post=f'<div class="card" style="width:560px;overflow:hidden;border-radius:14px">{im("images/link-preview.png","width:560px")}<div style="padding:14px 20px 16px;font-size:18px;line-height:1.4"><b style="font-weight:600">Folyu. Invoice follow-ups you approve</b><br><span class="mut">getfolyu.com</span></div></div>'
+im=lambda f,st:f'<img src="{Path(ROOT,f).as_uri()}" style="display:block;{st}">'
+tab=f'<div style="background:#DEDACD;border-radius:12px 12px 0 0;padding:10px 10px 0;width:430px"><div style="background:#fff;border-radius:10px 10px 0 0;padding:12px 16px;display:flex;gap:12px;align-items:center;font-size:18px;width:300px">{sm(20)}<span>Inbox, Folyu</span><span class="mut" style="margin-left:auto">×</span></div></div><div style="background:#fff;height:54px;width:430px;border-radius:0 0 12px 12px;display:flex;align-items:center;padding:0 18px;font-size:18px" class="mut">getfolyu.xyz</div>'
+post=f'<div class="card" style="width:560px;overflow:hidden;border-radius:14px">{im("images/link-preview.png","width:560px")}<div style="padding:14px 20px 16px;font-size:18px;line-height:1.4"><b style="font-weight:600">Folyu. Invoice follow-ups you approve</b><br><span class="mut">getfolyu.xyz</span></div></div>'
 phone=f'<div style="width:300px;height:420px;border-radius:44px 44px 0 0;background:#C9CFC2;border:10px solid var(--ink);border-bottom:0;padding:54px 28px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px 20px;align-content:start">'+''.join(f'<i style="width:62px;height:62px;border-radius:15px;background:#ffffff88"></i>' for _ in range(4))+f'<div style="width:62px;text-align:center">{appicon(62)}<span style="font-size:13px;line-height:1.7;font-weight:500">Folyu</span></div>'+''.join(f'<i style="width:62px;height:62px;border-radius:15px;background:#ffffff88"></i>' for _ in range(4))+'</div>'
 pg(at(96,84,1300,'<h2>On a phone, in a tab and in a shared link</h2>')
  +at(96,232,300,phone,'height:420px')+at(96,676,300,'<h3>App icon</h3><p class="mut sm">Off-white dial on deep green.</p>')
  +at(480,232,440,tab)+at(480,372,440,'<h3>Browser tab</h3><p class="mut sm">The small symbol. It turns pale green in dark mode.</p>')
  +at(480,506,150,im('images/avatar-1024.png','width:146px;border-radius:50%'))+at(480,676,440,'<h3>Profile picture</h3><p class="mut sm">Has room for a round crop.</p>')
- +at(944,232,560,post)+at(944,676,560,'<h3>Link preview</h3><p class="mut sm">Shows when someone shares getfolyu.com. Covers for X and LinkedIn follow the same layout.</p>'))
+ +at(944,232,560,post)+at(944,676,560,'<h3>Link preview</h3><p class="mut sm">Shows when someone shares getfolyu.xyz. Covers for X and LinkedIn follow the same layout.</p>'))
 
 # 19 files
 FL=[('logo','Every version of the wordmark, tagline and symbol, as SVG and PNG. Drag the SVGs into Figma to edit them.'),
@@ -211,10 +213,10 @@ html='<!doctype html><meta charset="utf-8"><title>Folyu brand guidelines</title>
 only=[int(a) for a in sys.argv[1:] if a.isdigit()]
 if only:
     html2='<!doctype html><meta charset="utf-8"><style>'+CSS+'body{display:grid;grid-template-columns:1fr 1fr;width:3200px;gap:20px;background:#777}</style>'+''.join(PG[i-1] for i in only)
-    rws=(len(only)+1)//2; print(shoot(html2,'/tmp/preview.png',3220,rws*900+(rws-1)*20,.62))
+    rws=(len(only)+1)//2; print(shoot(html2,str(Path(tempfile.gettempdir())/'preview.png'),3220,rws*900+(rws-1)*20,.62))
 else:
     import pymupdf,os
-    out=ROOT+'/folyu-brand-guidelines.pdf'; print(len(PG),shoot(html,'/tmp/g.pdf',1600,900,pdf=True))
-    d=pymupdf.open('/tmp/g.pdf')
+    out=ROOT+'/folyu-brand-guidelines.pdf'; print(len(PG),shoot(html,str(Path(tempfile.gettempdir())/'g.pdf'),1600,900,pdf=True))
+    d=pymupdf.open(Path(tempfile.gettempdir())/'g.pdf')
     for q in d: h_=q.mediabox.height; q.set_mediabox(pymupdf.Rect(0,h_-675,1200,h_))
     d.set_metadata({'title':'Folyu brand guidelines','author':'Folyu'}); d.save(out,garbage=4,deflate=True)

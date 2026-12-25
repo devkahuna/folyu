@@ -17,3 +17,8 @@ brand/source/photos/work
 test-results
 playwright-report
 archive/*
+
+# Python tools and editor settings
+__pycache__
+.venv
+.vscode
