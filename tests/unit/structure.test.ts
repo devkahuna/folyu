@@ -109,7 +109,14 @@ it('every path the guides name is there', () => {
 
 it('no real keys are in the repository', () => {
   const SKIP = /(^|\/)(node_modules|\.next|\.local|\.git|\.trigger|test-results|public\/landing|package-lock\.json)(\/|$)/
-  const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (SKIP.test(join(dir, e.name)) ? [] : e.isDirectory() ? walk(join(dir, e.name)) : /\.(ts|tsx|js|mjs|md|json|sql|html|css)$|^\.env/.test(e.name) ? [join(dir, e.name)] : []))
+  // `.env.live` and the other local settings files hold real keys by design and are ignored by git. `.env.example` is checked.
+  const localSettings = /(^|\/)\.env(?!\.example$)(?:\.[^/]+)?$/
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const path = join(dir, e.name)
+      if (SKIP.test(path) || localSettings.test(path)) return []
+      return e.isDirectory() ? walk(path) : /\.(ts|tsx|js|mjs|md|json|sql|html|css)$|^\.env/.test(e.name) ? [path] : []
+    })
   const keys = /\b(?:[rsp]k_live_[A-Za-z0-9]{24}|whsec_[A-Za-z0-9+/]{32}|sb_secret_[\w-]{20}|tr_(?:dev|prod)_[A-Za-z0-9]{16}|re_[A-Za-z0-9]{8}_[A-Za-z0-9]{16})/g
   const files = walk('.')
   expect(files.length).toBeGreaterThan(100)
