@@ -67,12 +67,12 @@ Then: `npm run db:migrate`
 
 ## 5. Outbox Stack: email
 
-1. The app sends with a **Sending only** key from **Developers**; put it in `OUTBOX_API_KEY`. Keep the **Full access** key for this dashboard setup only, not in `.env.live`. A **Test** key (it starts `mk_test_`) works before the sender is approved but delivers nothing. `npm run launch:check` refuses a test key and a full-access key.
+1. Under **API keys & SMTP**, create three keys and put each in its place: **Folyu production** (Sending only, Send from `mail.getfolyu.xyz`) goes in `.env.live` as `OUTBOX_API_KEY`; **Folyu setup** (Full access) is for the Outbox dashboard and setup only, so keep it in your password manager and never in `.env.live`; **Folyu smoke test** (Test: sends nothing) is optional and never for the live app. A Test key starts `mk_test_` and delivers nothing. `npm run launch:check` refuses a test key and a full-access key.
 2. Under **Domains**, add `mail.getfolyu.xyz` for sending and add the DNS records it shows. Wait until it is verified. Outbox Stack reviews a new sender in about one working day after that.
 3. In the sending settings, switch **open and click tracking off**. The privacy page says we don't track.
 4. Add `reply.mail.getfolyu.xyz` as a receiving hostname (**Receive replies**). Outbox only accepts `mail.getfolyu.xyz` or a name ending in `.mail.getfolyu.xyz`, so this is the one to use. Add the MX record Outbox shows: `inbound-smtp.eu-west-2.amazonaws.com`, priority 10. The root domain's MX records must never point at Outbox Stack: `mail.` and `reply.mail.` are dedicated to it, and your own mail stays at your own mailbox.
 5. Add a TXT record yourself. Name: `_dmarc.getfolyu.xyz`. Value: `v=DMARC1; p=none; rua=mailto:admin@getfolyu.xyz`. Gmail and Yahoo want it.
-6. In **Developers**, add a webhook to `https://getfolyu.xyz/api/webhooks/outbox` and send it `email.received`, `message.bounced`, `message.complained`, `message.suppressed` and `message.failed`. Its signing secret goes in `OUTBOX_WEBHOOK_SECRET`.
+6. In **Developer tools**, add a webhook to `https://getfolyu.xyz/api/webhooks/outbox` and send it `email.received`, `message.bounced`, `message.complained`, `message.suppressed` and `message.failed`. Its signing secret goes in `OUTBOX_WEBHOOK_SECRET`.
 7. Set `FROM_ADDRESS=reminders@mail.getfolyu.xyz` and `REPLY_DOMAIN=reply.mail.getfolyu.xyz` in `.env.live`.
 
 New domains get into spam folders easily. Send a few dozen messages a day in the first two weeks, not hundreds.
