@@ -58,8 +58,8 @@ Set `ADMIN_EMAILS` to the sign-in address or addresses you will use for `/admin`
 ## 4. Supabase: the database and sign-in
 
 1. Make a project. Pick a region on the US East Coast, next to Fly.io's default `iad`. The **Free** plan is fine for the first month or two: it has no backups, so run a weekly `pg_dump` (`docs/runbook.md`), and it pauses after a week without activity; the jobs every minute keep it awake. Move to Pro when real agencies depend on it.
-2. **Connect** (top of the page), **Transaction pooler**: copy it to `DATABASE_URL` and put your database password in. Characters like `&`, `#` or `?` in the password have to be percent-encoded, so a password of letters and digits is easiest.
-3. **Settings, API Keys:** copy the project URL, the publishable key and the secret key.
+2. **Connect** (top of the page), **Transaction pooler**: copy it to `DATABASE_URL` and put your database password in. This password is separate from the API keys below; if you lost it, reset it under **Database Settings**. Characters like `&`, `#` or `?` in the password have to be percent-encoded, so a password of letters and digits is easiest.
+3. **Settings → API Keys.** Open the **Publishable and secret API keys** tab. Copy the project URL and the **publishable key** (`sb_publishable_…`), then create or copy a **secret key** (`sb_secret_…`) into `SUPABASE_SECRET_KEY`. The secret key is server-only and bypasses row-level security. If your project only shows the legacy `anon`/`service_role` keys, create the new API keys on that tab first. Supabase is retiring the legacy keys in early 2027.
 4. Leave *Allow new users to sign up* on. You don't have to set up Supabase's own email: Folyu sends the links itself. The first sign-in with an address in `ADMIN_EMAILS` makes that account and lands on `/admin`.
 5. *Optional, Google sign-in:* switch Google on under **Authentication**, add `https://getfolyu.xyz/sign-in/google` to the redirect URLs, and set `GOOGLE_SIGN_IN=1`.
 
