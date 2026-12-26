@@ -64,7 +64,7 @@ All of them from this folder.
 | `npm run landing` | The front page, from `frontend/landing` into `frontend/public/landing`. `npm run build` does it too |
 | `npm run brand` | Copies the icons from `brand/` to where the app needs them |
 
-These work on the live settings in `.env.live`. Add `-- --local` to try them on the running stack.
+These work on the live settings in `.env.live`. Add `-- --local` to try them on the running stack. A variable already exported in your terminal wins over `.env.live`; if `launch:check` names an old `REPLY_DOMAIN`, run `Remove-Item Env:REPLY_DOMAIN` or open a new terminal.
 
 | | |
 |---|---|

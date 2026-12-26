@@ -107,6 +107,8 @@ export async function launchCheck() {
     const reply = e.REPLY_DOMAIN?.toLowerCase()
     if (!reply) wrong('Replies', 'Set REPLY_DOMAIN, or a client’s reply can’t pause anything')
     else {
+      const sendingDomain = e.FROM_ADDRESS?.split('@')[1]?.toLowerCase()
+      if (sendingDomain && !reply.endsWith(`.${sendingDomain}`)) return wrong('Replies', `REPLY_DOMAIN must be a subdomain of ${sendingDomain}, for example reply.${sendingDomain}. It is ${reply}`)
       const server = 'inbound-smtp.eu-west-2.amazonaws.com'
       const root = reply.split('.').slice(-2).join('.')
       const [mx, rootMx] = [await resolveMx(reply).catch(() => []), await resolveMx(root).catch(() => [])]
