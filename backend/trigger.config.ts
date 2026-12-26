@@ -6,7 +6,7 @@ const PLAIN = ['APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'FROM_ADDRESS', 'REPLY_DOM
 const SECRET = ['DATABASE_URL', 'ENCRYPTION_KEY', 'STRIPE_SECRET_KEY', 'OUTBOX_API_KEY', 'LLM_API_KEY', 'LLM_FALLBACK_API_KEY', 'SENTRY_DSN']
 
 export default defineConfig({
-  project: process.env.TRIGGER_PROJECT_REF ?? '',
+  project: process.env.TRIGGER_PROJECT_REF ?? 'proj_jxeotsdtvtapywhkwqcv',
   // The version everything is tested on. Fly gets the same one from "engines" in package.json
   runtime: 'node-24',
   dirs: ['./src/trigger'],

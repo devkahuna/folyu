@@ -17,7 +17,8 @@
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
-    "trigger:deploy": "npx trigger.dev@4.9.10 deploy --env prod --env-file ../.env.live"
+    "trigger:deploy": "npx trigger.dev@4.9.10 deploy --env prod --env-file ../.env.live",
+    "trigger:dev": "npx trigger.dev@4.9.10 dev"
   },
   "dependencies": {
     "@folyu/shared": "*",

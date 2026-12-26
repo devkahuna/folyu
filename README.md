@@ -73,6 +73,7 @@ These work on the live settings in `.env.live`. Add `-- --local` to try them on 
 | `npm run db:migrate` | Brings the database up to date. Before every deploy |
 | `npm run billing:setup` | Makes Folyu's prices and founder coupon in Stripe. Safe to repeat |
 | `npm run trigger:deploy` | Puts the jobs live, with their settings |
+| `npm run trigger:dev` | Runs the jobs locally. Needs `npx trigger.dev@latest login` once |
 | `npm run metrics` | The measures in PRD §16, and when to act |
 | `npm run db:seed -- maya@fieldwork.com` | An empty workspace for somebody |
 

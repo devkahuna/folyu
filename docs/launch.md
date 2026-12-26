@@ -85,8 +85,9 @@ New domains get into spam folders easily. Send a few dozen messages a day in the
 
 ## 6. Trigger.dev: the jobs
 
-1. Make a project. Its ref goes in `TRIGGER_PROJECT_REF`. The **Free** plan gives $5 of run credit a month; when it runs out, the jobs stop until the next month, so look at the usage every Monday (`docs/runbook.md`).
-2. Make an API key in the **Production** environment with **Trigger only** access, and set it to **never** expire. The default is 90 days. After that Folyu would still work, but an inbox would take up to a minute longer to show what's new, and nobody would know why. It goes in `TRIGGER_SECRET_KEY`.
+1. Make a project. Its ref goes in `TRIGGER_PROJECT_REF`; this repository's is `proj_jxeotsdtvtapywhkwqcv`. The **Free** plan gives $5 of run credit a month; when it runs out, the jobs stop until the next month, so look at the usage every Monday (`docs/runbook.md`).
+2. Make an API key in the **Production** environment with **Trigger only** access, and set it to **never** expire. The default is 90 days. After that Folyu would still work, but an inbox would take up to a minute longer to show what's new, and nobody would know why. It goes in `TRIGGER_SECRET_KEY` in `.env.live`. It starts with `tr_prod_`.
+3. For local work, run `npx trigger.dev@latest login` once. Then `npm run trigger:dev` starts the worker from `backend/`, and the dev environment's dashboard lists the tasks. To let the app on your machine trigger them, put the **Dev** key (starts `tr_dev_`) in `frontend/.env.local` as `TRIGGER_SECRET_KEY`, along with `TRIGGER_PROJECT_REF`. Keep the production key in `.env.live` only.
 
 ## 7. Fly.io: the site
 

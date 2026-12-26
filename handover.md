@@ -12,7 +12,7 @@ Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every
 |---|---|
 | The app: sign-in, setup, inbox, editor, Dial, clients, results, settings | Built, tested in a browser |
 | What an agency's client sees: pay, promise, problem, paperwork, stop | Built, tested in a browser |
-| The jobs: reading Stripe, sending, Monday email, clearing up | Built, tested on a real Postgres. Never deployed |
+| The jobs: reading Stripe, sending, Monday email, clearing up | Built on Trigger.dev, tested on a real Postgres. Project ref linked; local worker needs login and keys. Never deployed |
 | The front page, with the form for a free audit | Built, tested in a browser. Its names and amounts are made up |
 | Drafts from a language model | Built; DeepSeek `deepseek-flash` first, OpenAI `gpt-6-luna` fallback, off until keys. Until then drafts are written templates |
 | Billing | Built, off until Folyu has its own Stripe account. Until then it's free, and trials don't run out |

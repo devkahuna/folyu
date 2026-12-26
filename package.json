@@ -27,6 +27,7 @@
     "db:seed": "tsx backend/scripts/seed.ts",
     "billing:setup": "tsx backend/scripts/billing-setup.ts",
     "trigger:deploy": "npm run trigger:deploy -w backend",
+    "trigger:dev": "npm run trigger:dev -w backend",
     "launch:check": "tsx backend/scripts/launch-check.ts",
     "metrics": "tsx backend/scripts/metrics.ts"
   },
