@@ -182,6 +182,15 @@ export async function launchCheck() {
     if (source === 'model') good('Drafts', `${e.LLM_MODEL} wrote a draft that passes our checks, in ${((Date.now() - began) / 1000).toFixed(1)} s`)
     else wrong('Drafts', `${e.LLM_MODEL} didn’t give a usable draft, so templates are used. The log line above says why`)
     if (!e.LLM_PROVIDER_NAME) wrong('Privacy page', 'Set LLM_PROVIDER_NAME, so the privacy page names who writes the drafts')
+
+    const fallbackGaps = missing(['LLM_FALLBACK_API_KEY', 'LLM_FALLBACK_BASE_URL', 'LLM_FALLBACK_MODEL'])
+    if (fallbackGaps.length === 3) return later('Drafts fallback', 'Off. Set LLM_FALLBACK_API_KEY, LLM_FALLBACK_BASE_URL and LLM_FALLBACK_MODEL')
+    if (fallbackGaps.length) return wrong('Drafts fallback', `Set ${fallbackGaps.join(', ')}`)
+    const fallbackBegan = Date.now()
+    const fallback = await generateDraft(input, { only: 'fallback' })
+    if (fallback.source === 'model') good('Drafts fallback', `${e.LLM_FALLBACK_MODEL} wrote a draft that passes our checks, in ${((Date.now() - fallbackBegan) / 1000).toFixed(1)} s`)
+    else wrong('Drafts fallback', `${e.LLM_FALLBACK_MODEL} didn’t give a usable draft. Check its key, model and base URL`)
+    if (!e.LLM_FALLBACK_PROVIDER_NAME) wrong('Privacy page', 'Set LLM_FALLBACK_PROVIDER_NAME, so the privacy page names the fallback provider')
   })
 
   await check('Alerts', () => {

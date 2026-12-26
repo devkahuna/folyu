@@ -311,13 +311,14 @@ Checks 1 to 4 run again right before sending, including for messages the owner a
 In v1 the model does one job: it writes drafts.
 
 - **Input:** company name, owner's first name for the sign-off, contact's first name, invoice number, amount left, due date, line items, days late, tone, messages so far, how the client usually pays, and the owner's sample emails. If Stripe has only a company name, the draft greets the team ("Hi Acme team") and the card asks the owner for a contact.
-- **Output:** subject and body as structured data.
+- **Output:** subject and body as structured data. Every provider is asked for a JSON object with those two string fields, because DeepSeek's chat-completions API offers JSON mode but not a JSON schema. Folyu parses it and runs the same checks.
+- **Fallback:** the main model is tried first. If its request fails or its draft breaks a rule, a second configured model is tried; only if that also fails does the written template take over. The fallback receives the same invoice facts and obeys the same rules. Both providers are named on the privacy page when configured.
 - **Never allowed,** by the prompt and by a check on the result: legal threats, credit reporting, selling the debt, invented fees, discounts or deadlines, guilt or shame. Late fees appear only if the owner has written a policy.
 - **Pay-by dates.** Firm and Final messages can name a day. Code works it out, as the Friday of the week after the message goes out, and again if the draft waits into another week. The model never picks a date.
 - **Pausing work.** A Final message says work will pause only if the owner has confirmed that their contract allows it.
 - **Learning the owner's voice.** Edits are kept as before-and-after pairs to guide later drafts, up to a fixed number. The owner can delete them.
 - **Cost.** One draft per card, reused until something changes. Aim for under 1 cent a draft on a small model.
-- **Privacy.** Clients' emails never go to the model in v1. Notes left on the client page can, once the terms say so (§17). Keep names and addresses out of logs where practical.
+- **Privacy.** Clients' emails never go to the model, main or fallback, in v1. Notes left on the client page can, once the terms say so (§17). Keep names and addresses out of logs where practical.
 - **In v1.1** the model also sorts replies. It makes cards and never answers a client by itself.
 
 ## 11. UX and interface
@@ -561,7 +562,7 @@ Design: brand/folyu-tokens.css and PRD §11. Green only for what the owner can d
 ### P01: Scaffold, design system and landing page
 
 ```
-Using P00: scaffold the Next.js app with Tailwind v4, shadcn/ui and a Supabase client. Document every variable in .env.example: DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, OUTBOX_API_KEY, OUTBOX_WEBHOOK_SECRET, OUTBOX_BASE_URL, FROM_ADDRESS, REPLY_DOMAIN, LLM_API_KEY, ENCRYPTION_KEY, TRIGGER_SECRET_KEY.
+Using P00: scaffold the Next.js app with Tailwind v4, shadcn/ui and a Supabase client. Document every variable in .env.example: DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, OUTBOX_API_KEY, OUTBOX_WEBHOOK_SECRET, OUTBOX_BASE_URL, FROM_ADDRESS, REPLY_DOMAIN, LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER_NAME, LLM_FALLBACK_API_KEY, LLM_FALLBACK_BASE_URL, LLM_FALLBACK_MODEL, LLM_FALLBACK_PROVIDER_NAME, ENCRYPTION_KEY, TRIGGER_SECRET_KEY.
 Install the brand: follow the steps at the top of brand/folyu-tokens.css, copy brand/web/* into app/, and use brand/logo/svg for the logo. Build the shared pieces: Button, Card, Badge, TonePill and Dial. The Dial has three stops at -15, 30 and 75 degrees from 12 o'clock (VIP, Standard, Auto), prints its setting beside it, works from the keyboard, and moves like brand/dial-demo.html.
 Build the landing page (PRD §11 screen 1): the headline "Get paid without becoming the collections department"; a Dial visitors can turn, with a list of the four messages after the due date that shows which go out and which wait, using PRD §9; the button "Audit my overdue Stripe list, free"; how it works in four steps (Connect Stripe, Monday Money Inbox, You approve, Clients pay); pricing ($39 a month, $29 for the first 50 workspaces) without naming rivals; and a footer with a postal address placeholder.
 The audit button opens a form that saves email, company and a rough overdue amount as an AuditLead, then promises a personal audit within 24 hours. Keep app routes out of search engines. Add Sentry and a structured logger.

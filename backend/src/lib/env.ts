@@ -30,6 +30,10 @@ const schema = z.object({
   LLM_BASE_URL: text,
   LLM_MODEL: text,
   LLM_PROVIDER_NAME: text,
+  LLM_FALLBACK_API_KEY: text,
+  LLM_FALLBACK_BASE_URL: text,
+  LLM_FALLBACK_MODEL: text,
+  LLM_FALLBACK_PROVIDER_NAME: text,
   DATA_REGION: text,
   ENCRYPTION_KEY: text,
   TRIGGER_SECRET_KEY: text,
@@ -78,6 +82,7 @@ export const features = () => {
     replies: Boolean(e.REPLY_DOMAIN && e.OUTBOX_WEBHOOK_SECRET),
     billing: Boolean(e.STRIPE_SECRET_KEY),
     model: Boolean(e.LLM_API_KEY && e.LLM_BASE_URL && e.LLM_MODEL),
+    modelFallback: Boolean(e.LLM_FALLBACK_API_KEY && e.LLM_FALLBACK_BASE_URL && e.LLM_FALLBACK_MODEL),
     jobs: Boolean(e.TRIGGER_SECRET_KEY),
   }
 }

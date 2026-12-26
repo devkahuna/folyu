@@ -4,14 +4,15 @@ import { LINK, type Draft, type DraftInput } from '../domain/draft'
 import { checkDraft } from '../domain/draft-check'
 import { writeTemplate } from '../domain/templates'
 import type { Tone } from '@folyu/shared/types'
-import { env, features } from '../lib/env'
+import { env } from '../lib/env'
 import { log } from '../lib/log'
 
 /**
- * Writes drafts. Any provider that speaks the common chat-completions format works: set LLM_BASE_URL and LLM_MODEL.
- * Without a key, on an error, after ten seconds, or when a draft breaks a rule, a written template takes its place.
+ * Writes drafts. Any provider that speaks the common chat-completions format works.
+ * The main provider is tried first; if its request fails or its draft breaks a rule, the configured fallback is
+ * tried; without a usable draft a written template takes its place.
  */
-export type Written = { draft: Draft; source: 'model' | 'template' }
+export type Written = { draft: Draft; source: 'model' | 'template'; provider?: 'primary' | 'fallback' }
 
 const TIMEOUT = 10_000
 const answer = z.object({ subject: z.string(), body: z.string() })
@@ -29,9 +30,10 @@ Rules, without exception:
 - Never mention legal action, courts, lawyers, credit reports, debt collectors, selling the debt, or cutting off a service. No guilt, no shame, no sarcasm.
 - Never mention a fee, interest, a discount or a payment plan, unless a late-fee policy is given.
 - Put ${LINK} on a line of its own once, after the request and before the sign-off. It becomes the link where the client can pay, pick a date or report a problem. Do not describe it.
-- Plain text. No markup, no links, no placeholders, no emoji, no exclamation marks. US spelling.
+- The body is plain text. No markup, no links, no placeholders, no emoji, no exclamation marks. US spelling.
 - Start with a greeting line. End with the sign-off name on its own line.
-- Say what the work was, in the client's words, so it reads like someone who did the work wrote it.`
+- Say what the work was, in the client's words, so it reads like someone who did the work wrote it.
+- Reply with one JSON object only, with exactly two string fields: "subject" and "body". The body follows these rules. Do not use markdown or add any other text.`
 
 function brief(i: DraftInput): string {
   const lines = [
@@ -59,19 +61,29 @@ function brief(i: DraftInput): string {
 /** 401 is a wrong key, 404 a wrong model or address, 400 mostly a model that can't answer in a set shape. */
 class Refused extends Error {}
 
-async function ask(input: DraftInput): Promise<Draft> {
-  const { LLM_BASE_URL, LLM_MODEL, LLM_API_KEY } = env()
-  const response = await fetch(`${LLM_BASE_URL!.replace(/\/$/, '')}/chat/completions`, {
+type Provider = { role: 'primary' | 'fallback'; name: string; apiKey: string; baseUrl: string; model: string }
+
+function providers(): Provider[] {
+  const e = env()
+  const primary: Provider | null = e.LLM_API_KEY && e.LLM_BASE_URL && e.LLM_MODEL ? { role: 'primary', name: e.LLM_PROVIDER_NAME ?? 'Primary model', apiKey: e.LLM_API_KEY, baseUrl: e.LLM_BASE_URL, model: e.LLM_MODEL } : null
+  const fallback: Provider | null =
+    primary && e.LLM_FALLBACK_API_KEY && e.LLM_FALLBACK_BASE_URL && e.LLM_FALLBACK_MODEL
+      ? { role: 'fallback', name: e.LLM_FALLBACK_PROVIDER_NAME ?? 'Fallback model', apiKey: e.LLM_FALLBACK_API_KEY, baseUrl: e.LLM_FALLBACK_BASE_URL, model: e.LLM_FALLBACK_MODEL }
+      : null
+  return [primary, fallback].filter(Boolean) as Provider[]
+}
+
+async function ask(provider: Provider, input: DraftInput): Promise<Draft> {
+  const response = await fetch(`${provider.baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${LLM_API_KEY}` },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${provider.apiKey}` },
     signal: AbortSignal.timeout(TIMEOUT),
     body: JSON.stringify({
-      model: LLM_MODEL,
+      model: provider.model,
       messages: [{ role: 'system', content: RULES }, { role: 'user', content: brief(input) }],
-      response_format: {
-        type: 'json_schema',
-        json_schema: { name: 'email', strict: true, schema: { type: 'object', additionalProperties: false, required: ['subject', 'body'], properties: { subject: { type: 'string' }, body: { type: 'string' } } } },
-      },
+      // DeepSeek's chat-completions API accepts JSON mode but not a JSON schema. Keep the shape in the prompt and
+      // validate every answer here with zod and checkDraft, so the same request works for every provider.
+      response_format: { type: 'json_object' },
     }),
   })
   if (!response.ok) throw new Refused(`The model answered ${response.status}`)
@@ -81,16 +93,16 @@ async function ask(input: DraftInput): Promise<Draft> {
   return { subject: subject.trim(), body: body.trim().replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n') }
 }
 
-export async function generateDraft(input: DraftInput): Promise<Written> {
-  if (features().model) {
+export async function generateDraft(input: DraftInput, options: { only?: 'primary' | 'fallback' } = {}): Promise<Written> {
+  for (const provider of providers().filter((candidate) => !options.only || candidate.role === options.only)) {
     try {
-      const draft = await ask(input)
+      const draft = await ask(provider, input)
       const wrong = checkDraft(draft, input)
-      if (!wrong.length) return { draft, source: 'model' }
-      log.warn('draft.rejected', { reasons: wrong, tone: input.tone, step: input.step })
+      if (!wrong.length) return { draft, source: 'model', provider: provider.role }
+      log.warn('draft.rejected', { provider: provider.name, reasons: wrong, tone: input.tone, step: input.step })
     } catch (error) {
       // Other errors can quote what the model wrote, so only their name is kept
-      log.warn('draft.failed', { reason: error instanceof Refused ? error.message : error instanceof Error ? error.name : 'unknown' })
+      log.warn('draft.failed', { provider: provider.name, reason: error instanceof Refused ? error.message : error instanceof Error ? error.name : 'unknown' })
     }
   }
   return { draft: writeTemplate(input), source: 'template' }

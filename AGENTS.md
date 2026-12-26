@@ -11,7 +11,7 @@ Read `docs/prd.md` for what, `architecture.md` for where, `docs/design.md` for h
 5. **An owner's Stripe key is opened only in `backend/src/integrations/owner-stripe.ts`.** It's never logged, never returned, never sent to the browser.
 6. **Owner pages use `asOwner`.** `system()` skips row-level security, so every query there names its workspace.
 7. **Money is integer cents with a currency.** No floats, and never add two currencies.
-8. **Client emails and replies never go to a language model.** The model picks no date, amount or recipient, and every draft passes `backend/src/domain/draft-check.ts`.
+8. **Client emails and replies never go to a language model, main or fallback.** The model picks no date, amount or recipient, and every draft passes `backend/src/domain/draft-check.ts`.
 9. **A client sees the agency, not us.** Nothing of Folyu's look or name in `frontend/src/app/(client)`.
 10. **No sample data in the app.** Pretend things live in `dev/`, and neither `frontend/` nor `backend/` ever imports it.
 11. **The admin view is read-only and allowlisted.** `/admin` is only for the sign-in addresses in `ADMIN_EMAILS`. It reads across workspaces with `system()`; it never writes there, never sends, and never shows an owner's Stripe key.

@@ -23,7 +23,7 @@ On Windows PowerShell, PowerShell blocks `npm.ps1` by default. Use `npm.cmd` (an
 - An answer within 30 days to anyone who asks about their data.
 - Everything of a deleted workspace gone at once, and gone from backups within 30 days. An audit request goes after 12 months if that person never makes a workspace.
 - If something goes wrong, you owe an agency at most what it paid you in the last 12 months.
-- The companies that handle data are the ones the privacy page names. It adds Stripe, Sentry and the model by itself once they're switched on. If you swap Fly.io, Supabase, Trigger.dev or Outbox Stack for another, change the page.
+- The companies that handle data are the ones the privacy page names. It adds Stripe, Sentry and each configured model provider by itself once they're switched on. If you swap Fly.io, Supabase, Trigger.dev or Outbox Stack for another, change the page.
 
 **Not required, but the PRD asks for it (§15):** two weeks doing the job by hand for a few agencies, to see whether they pay when cheaper tools exist. The form on the front page collects agencies for exactly that.
 
@@ -102,7 +102,7 @@ From this moment the front page is public. Anyone can ask for an audit, which yo
 | | Set | Then |
 |---|---|---|
 | **Charge money** | Your own Stripe account: `STRIPE_SECRET_KEY` | `npm run billing:setup` makes the prices and the founder coupon. Add a webhook to `https://getfolyu.xyz/api/webhooks/stripe` (`launch:check` lists its events) and set `STRIPE_WEBHOOK_SECRET`. Save the Customer portal settings once in Stripe. From then on trials end after 14 days, so tell whoever is already in. This company is registered in Nigeria, and Stripe doesn't open accounts for a Nigerian company (Nigeria is an "Extended network" country, pointed to Paystack), so use one of PRD §14's two routes |
-| **Drafts in an owner's own voice** | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, from any provider with the chat-completions format | Switch off training on your data there, and set `LLM_PROVIDER_NAME`. After `npm run deploy` the front page promises "Drafts in your voice" and the privacy page names the provider. Until then everyone gets the written templates, and the front page says "Drafts in four tones" |
+| **Drafts in an owner's own voice** | Main: DeepSeek `LLM_BASE_URL=https://api.deepseek.com`, `LLM_MODEL=deepseek-flash`, `LLM_API_KEY`, `LLM_PROVIDER_NAME=DeepSeek`. Fallback: OpenAI `LLM_FALLBACK_BASE_URL=https://api.openai.com/v1`, `LLM_FALLBACK_MODEL=gpt-6-luna`, `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_PROVIDER_NAME=OpenAI` | Switch off training on your data at both providers. After `npm run deploy` the front page promises "Drafts in your voice" and the privacy page names both providers when the fallback is set. The main model is tried first; the fallback only if it fails or its draft breaks a rule; then the written template. Until the main key is set everyone gets the templates, and the front page says "Drafts in four tones" |
 | **Alerts** | `SENTRY_DSN` | In Sentry, send yourself an email for anything tagged `alert: yes` |
 | **Know when it's down** | Any uptime service, on `https://getfolyu.xyz/api/health` | It turns red when the database is gone, or when syncs or messages are stuck |
 

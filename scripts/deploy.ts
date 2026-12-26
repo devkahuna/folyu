@@ -2,9 +2,9 @@
  * Puts the settings in .env.live on Fly and deploys one machine: npm run deploy
  *
  * Fly reads runtime settings from its secrets, but the front page and the browser build are made at build time.
- * The public settings and the company's details go in as build arguments; the model's three settings go in as
+ * The public settings and the company's details go in as build arguments; the main model's three settings go in as
  * build secrets, so the landing page knows whether to promise drafts in the owner's voice without putting the key
- * in the image. Everything else runs from the secrets set here.
+ * in the image. The fallback and everything else run from the secrets set here.
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'

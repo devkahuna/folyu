@@ -6,16 +6,19 @@ import { writeTemplate } from '../../backend/src/domain/templates'
 import { generateDraft } from '../../backend/src/integrations/model'
 
 /** The part that talks to a language model, against a server that answers what the test tells it to. */
-type Asked = { path: string; key: string | undefined; body: { model: string; messages: { role: string; content: string }[] } }
+type Asked = { path: string; key: string | undefined; body: { model: string; messages: { role: string; content: string }[]; response_format?: { type: string } } }
 let answer: { status?: number; text: string } | 'silence'
+let byModel: Record<string, { status?: number; text: string } | 'silence'> = {}
 let asked: Asked[] = []
 const server = createServer((request, response) => {
   let body = ''
   request.on('data', (chunk: Buffer) => (body += chunk))
   request.on('end', () => {
-    asked.push({ path: request.url!, key: request.headers.authorization, body: JSON.parse(body) as Asked['body'] })
-    if (answer === 'silence') return
-    response.writeHead(answer.status ?? 200, { 'content-type': 'application/json' }).end(answer.text)
+    const parsed = JSON.parse(body) as Asked['body']
+    asked.push({ path: request.url!, key: request.headers.authorization, body: parsed })
+    const given = byModel[parsed.model] ?? answer
+    if (given === 'silence') return
+    response.writeHead(given.status ?? 200, { 'content-type': 'application/json' }).end(given.text)
   })
 })
 const says = (content: string) => ({ text: JSON.stringify({ choices: [{ message: { content } }] }) })
@@ -34,10 +37,12 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   asked = []
+  byModel = {}
+  for (const name of ['LLM_FALLBACK_API_KEY', 'LLM_FALLBACK_MODEL', 'LLM_FALLBACK_BASE_URL', 'LLM_FALLBACK_PROVIDER_NAME']) delete process.env[name]
   Object.assign(process.env, { LLM_API_KEY: 'test-key', LLM_MODEL: 'test-model', LLM_BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/` })
 })
 afterAll(() => {
-  for (const name of ['LLM_API_KEY', 'LLM_MODEL', 'LLM_BASE_URL']) delete process.env[name]
+  for (const name of ['LLM_API_KEY', 'LLM_MODEL', 'LLM_BASE_URL', 'LLM_FALLBACK_API_KEY', 'LLM_FALLBACK_MODEL', 'LLM_FALLBACK_BASE_URL', 'LLM_FALLBACK_PROVIDER_NAME']) delete process.env[name]
   server.closeAllConnections()
   server.close()
 })
@@ -47,7 +52,7 @@ describe('a draft from a language model', () => {
     answer = writes('Is anything blocked on your end that I can clear?')
     expect(await generateDraft(input)).toMatchObject({ source: 'model', draft: { subject: 'Invoice #1042, Phase 2 identity', body: expect.stringContaining('Is anything blocked on your end') } })
     expect(asked).toHaveLength(1)
-    expect(asked[0]).toMatchObject({ path: '/v1/chat/completions', key: 'Bearer test-key', body: { model: 'test-model' } })
+    expect(asked[0]).toMatchObject({ path: '/v1/chat/completions', key: 'Bearer test-key', body: { model: 'test-model', response_format: { type: 'json_object' } } })
     const brief = asked[0]!.body.messages[1]!.content
     for (const fact of ['#1042', '$6,800', 'December 30', 'Days late: 12', 'quick one about last month’s invoice', 'Could you pay it?']) expect(brief).toContain(fact)
     // It isn't told who to write to, only what to call them
@@ -88,6 +93,46 @@ describe('a draft from a language model', () => {
     expect(await generateDraft(input)).toEqual(template)
     expect(limit).toHaveBeenCalledWith(10_000)
     limit.mockRestore()
+  })
+
+  it('uses the fallback when the main provider fails, and reports which one wrote it', async () => {
+    process.env.LLM_BASE_URL = 'http://127.0.0.1:1/v1/'
+    Object.assign(process.env, {
+      LLM_FALLBACK_API_KEY: 'fallback-key',
+      LLM_FALLBACK_MODEL: 'gpt-6-luna',
+      LLM_FALLBACK_BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/`,
+    })
+    answer = writes('Is anything blocked on your end that I can clear?')
+    expect(await generateDraft(input)).toMatchObject({ source: 'model', provider: 'fallback', draft: { subject: 'Invoice #1042, Phase 2 identity' } })
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toMatchObject({ key: 'Bearer fallback-key', body: { model: 'gpt-6-luna', response_format: { type: 'json_object' } } })
+  })
+
+  it('falls back when the main draft breaks a rule', async () => {
+    process.env.LLM_MODEL = 'main-model'
+    Object.assign(process.env, {
+      LLM_FALLBACK_API_KEY: 'fallback-key',
+      LLM_FALLBACK_MODEL: 'gpt-6-luna',
+      LLM_FALLBACK_BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/`,
+    })
+    byModel = {
+      'main-model': writes('If not, we will report to credit bureaus.'),
+      'gpt-6-luna': writes('Is anything blocked on your end that I can clear?'),
+    }
+    expect(await generateDraft(input)).toMatchObject({ source: 'model', provider: 'fallback', draft: { body: expect.stringContaining('Is anything blocked') } })
+    expect(asked.map((request) => request.body.model)).toEqual(['main-model', 'gpt-6-luna'])
+  })
+
+  it('can test the fallback on its own, as launch:check does', async () => {
+    Object.assign(process.env, {
+      LLM_FALLBACK_API_KEY: 'fallback-key',
+      LLM_FALLBACK_MODEL: 'gpt-6-luna',
+      LLM_FALLBACK_BASE_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/`,
+    })
+    answer = writes('Is anything blocked on your end that I can clear?')
+    expect(await generateDraft(input, { only: 'fallback' })).toMatchObject({ source: 'model', provider: 'fallback' })
+    expect(asked).toHaveLength(1)
+    expect(asked[0]!.body.model).toBe('gpt-6-luna')
   })
 
   it('is never asked for without a key', async () => {

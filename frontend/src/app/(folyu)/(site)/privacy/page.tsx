@@ -16,6 +16,7 @@ export default function PrivacyPage() {
     ...(on.billing ? ([['Stripe', 'takes your payment for Folyu']] as [string, string][]) : []),
     ...(e.SENTRY_DSN ? ([['Sentry', 'tells us when something breaks, with email addresses and keys taken out']] as [string, string][]) : []),
     ...(on.model ? ([[e.LLM_PROVIDER_NAME ?? 'A language model provider', 'writes drafts from the facts of an invoice']] as [string, string][]) : []),
+    ...(on.model && on.modelFallback ? ([[e.LLM_FALLBACK_PROVIDER_NAME ?? 'A fallback language model provider', 'writes drafts when the first model is unavailable']] as [string, string][]) : []),
   ]
   return (
     <>

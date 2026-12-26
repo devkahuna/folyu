@@ -340,7 +340,7 @@ No job runs inside a web request. Opening the inbox starts a sync in the backgro
                                      └────────► written template ◄─┘
 ```
 
-- `backend/src/integrations/model.ts` speaks the common chat-completions format, so the provider is two settings: `LLM_BASE_URL` and `LLM_MODEL`. With no key, everything runs on the templates.
+- `backend/src/integrations/model.ts` speaks the common chat-completions format. The main provider is `LLM_BASE_URL` and `LLM_MODEL`; an optional `LLM_FALLBACK_*` provider is tried if the main fails or its draft breaks a rule. Both use JSON mode and the same validation. With no key, everything runs on the templates.
 - The model never picks a date, an amount or a recipient. Code passes them in, and `backend/src/domain/draft-check.ts` makes sure they came back unchanged and that nothing was added.
 - Client emails and replies are never sent to the model.
 
@@ -373,7 +373,7 @@ We store no card data, and what we publish claims no SOC 2.
 |---|---|---|
 | Owner's Stripe | "We can't reach Stripe, so nothing will be sent until we can. Last checked at 8:40." | Nothing new. The Pay button falls back to the last link we have |
 | Stripe key revoked | The same place, with *Reconnect* | Nothing |
-| The model | Nothing. Templates take over | The template |
+| The main model | The fallback tries; if it also fails, the written template takes over | The template |
 | Outbox Stack | Messages stay queued and are retried | Late, never twice |
 | Trigger.dev | "Last checked" gets older, then a banner after an hour | Nothing |
 | Folyu's own billing | The billing page says so. Nothing else changes | No effect |
