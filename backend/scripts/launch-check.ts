@@ -48,6 +48,7 @@ export async function launchCheck() {
 
   await check('Database', async () => {
     if (!e.DATABASE_URL) return wrong('Database', 'Set DATABASE_URL. In Supabase: Connect, Transaction pooler')
+    if (/@db\.[a-z0-9-]+\.supabase\.co(?::\d+)?\//i.test(e.DATABASE_URL)) return wrong('Database', 'That is the Direct connection host. In Supabase: Connect, Transaction pooler (port 6543)')
     const sql = openClient(e.DATABASE_URL, { max: 1 })
     try {
       const [t] = await sql`select to_regclass('app.touch') is not null as ready`
@@ -119,7 +120,7 @@ export async function launchCheck() {
     }
 
     if (!e.OUTBOX_WEBHOOK_SECRET?.startsWith('whsec_')) wrong('Email webhook', 'Set OUTBOX_WEBHOOK_SECRET to the webhook’s signing secret (whsec_…)')
-    else good('Email webhook', `A signing secret is set. Point ${e.APP_URL ?? 'https://getfolyu.xyz'}/api/webhooks/outbox at Outbox Stack and send it: email.received, message.bounced, message.complained, message.suppressed, message.failed`)
+    else good('Email webhook', `A signing secret is set. Point ${e.APP_URL ?? 'https://getfolyu.xyz'}/api/webhooks/outbox at Outbox Stack, receive Live events, and leave every event box unticked so email.received arrives`)
   })
 
   await check('Email trust', async () => {

@@ -21,6 +21,10 @@ if (process.argv[1]?.endsWith('migrate.ts')) {
     console.error('DATABASE_URL is not set. See .env.example.')
     process.exit(1)
   }
+  if (/@db\.[a-z0-9-]+\.supabase\.co(?::\d+)?\//i.test(url)) {
+    console.error('That is the Direct connection host. In Supabase: Connect, Transaction pooler (port 6543).')
+    process.exit(1)
+  }
   await migrateDatabase(url)
   console.log('The database is up to date.')
 }
