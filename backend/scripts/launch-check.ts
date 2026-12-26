@@ -2,6 +2,7 @@
  * Tries every setting in .env.live and says what's missing, in plain words: npm run launch:check
  * It reads, and changes nothing. It sends no email and touches no client. Run it again after every change.
  */
+import type { MxRecord } from 'node:dns'
 import { resolveMx, resolveTxt } from 'node:dns/promises'
 import { FOUNDER, PRICES } from '@folyu/shared/prices'
 import type { DraftInput } from '../src/domain/draft'
@@ -28,6 +29,22 @@ const file = loadEnv()
 const e: Env = env()
 const missing = (names: (keyof Env)[]) => names.filter((n) => !e[n])
 const domainOf = (address: string) => address.split('@').at(-1)!.replace(/>$/, '').toLowerCase()
+
+/** DNS can time out for a second; four tries keep a live record from looking missing. */
+async function lookupMx(name: string): Promise<{ records: MxRecord[]; error: unknown }> {
+  let error: unknown
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return { records: await resolveMx(name), error: null }
+    } catch (cause) {
+      error = cause
+      const code = (cause as NodeJS.ErrnoException).code
+      if (code === 'ENOTFOUND' || code === 'ENODATA') return { records: [], error: null }
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)))
+    }
+  }
+  return { records: [], error }
+}
 
 export async function launchCheck() {
   await check('The app’s address', () => {
@@ -111,7 +128,12 @@ export async function launchCheck() {
       if (sendingDomain && !reply.endsWith(`.${sendingDomain}`)) return wrong('Replies', `REPLY_DOMAIN must be a subdomain of ${sendingDomain}, for example reply.${sendingDomain}. It is ${reply}`)
       const server = 'inbound-smtp.eu-west-2.amazonaws.com'
       const root = reply.split('.').slice(-2).join('.')
-      const [mx, rootMx] = [await resolveMx(reply).catch(() => []), await resolveMx(root).catch(() => [])]
+      const replyLookup = await lookupMx(reply)
+      const rootLookup = await lookupMx(root)
+      if (replyLookup.error) return wrong('Replies', `Couldn’t look up ${reply}’s MX record because DNS didn’t answer. Try again in a minute`)
+      if (rootLookup.error) return wrong('Replies', `Couldn’t look up the root domain’s MX records because DNS didn’t answer. Try again in a minute`)
+      const mx = replyLookup.records
+      const rootMx = rootLookup.records
       const outbox = (r: { exchange: string }) => r.exchange.replace(/\.$/, '').toLowerCase() === server
       const record = mx.find(outbox)
       if (!mx.length) wrong('Replies', `${reply} has no MX record yet. Add ${server}, priority 10`)
