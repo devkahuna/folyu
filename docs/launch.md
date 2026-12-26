@@ -72,7 +72,7 @@ Then: `npm run db:migrate`
 3. In the sending settings, switch **open and click tracking off**. The privacy page says we don't track.
 4. Add `reply.mail.getfolyu.xyz` as a receiving hostname (**Receive replies**). Outbox only accepts `mail.getfolyu.xyz` or a name ending in `.mail.getfolyu.xyz`, so this is the one to use. Add the MX record Outbox shows: `inbound-smtp.eu-west-2.amazonaws.com`, priority 10. The root domain's MX records must never point at Outbox Stack: `mail.` and `reply.mail.` are dedicated to it, and your own mail stays at your own mailbox.
 5. Add a TXT record yourself. Name: `_dmarc.getfolyu.xyz`. Value: `v=DMARC1; p=none; rua=mailto:admin@getfolyu.xyz`. Gmail and Yahoo want it.
-6. In **Developer tools**, add a webhook to `https://getfolyu.xyz/api/webhooks/outbox` and send it `email.received`, `message.bounced`, `message.complained`, `message.suppressed` and `message.failed`. Its signing secret goes in `OUTBOX_WEBHOOK_SECRET`.
+6. In **Developer tools → Webhooks**, add a webhook to `https://getfolyu.xyz/api/webhooks/outbox`. Set **Receives** to **Live events (real email)** and leave every event box unticked. Outbox's page says that gets everything; tick only the visible boxes and you will miss `email.received`, which Folyu needs for replies. Folyu handles `email.received`, `message.bounced`, `message.complained`, `message.suppressed` and `message.failed`; it ignores the rest. Its signing secret goes in `OUTBOX_WEBHOOK_SECRET`.
 7. Set `FROM_ADDRESS=reminders@mail.getfolyu.xyz` and `REPLY_DOMAIN=reply.mail.getfolyu.xyz` in `.env.live`.
 
 New domains get into spam folders easily. Send a few dozen messages a day in the first two weeks, not hundreds.
