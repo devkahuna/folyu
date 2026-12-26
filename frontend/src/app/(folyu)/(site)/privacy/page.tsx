@@ -11,6 +11,7 @@ export default function PrivacyPage() {
   const companies: [string, string][] = [
     ['Fly.io', 'runs the website and the app'],
     ['Supabase', 'holds the database and signs you in'],
+    ...(on.google ? ([['Google', 'lets you sign in with your Google account']] as [string, string][]) : []),
     ['Trigger.dev', 'runs the timed jobs: reading Stripe, sending what’s due'],
     ['Outbox Stack', 'sends our email and receives clients’ replies'],
     ...(on.billing ? ([['Stripe', 'takes your payment for Folyu']] as [string, string][]) : []),

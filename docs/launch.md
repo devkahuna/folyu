@@ -23,7 +23,7 @@ On Windows PowerShell, PowerShell blocks `npm.ps1` by default. Use `npm.cmd` (an
 - An answer within 30 days to anyone who asks about their data.
 - Everything of a deleted workspace gone at once, and gone from backups within 30 days. An audit request goes after 12 months if that person never makes a workspace.
 - If something goes wrong, you owe an agency at most what it paid you in the last 12 months.
-- The companies that handle data are the ones the privacy page names. It adds Stripe, Sentry and each configured model provider by itself once they're switched on. If you swap Fly.io, Supabase, Trigger.dev or Outbox Stack for another, change the page.
+- The companies that handle data are the ones the privacy page names. It adds Stripe, Sentry, Google (when Google sign-in is on) and each configured model provider by itself once they're switched on. If you swap Fly.io, Supabase, Trigger.dev or Outbox Stack for another, change the page.
 
 **Not required, but the PRD asks for it (§15):** two weeks doing the job by hand for a few agencies, to see whether they pay when cheaper tools exist. The form on the front page collects agencies for exactly that.
 
@@ -63,7 +63,11 @@ Set `ADMIN_EMAILS` to the sign-in address or addresses you will use for `/admin`
 2. **Connect** (top of the page), **Transaction pooler**: copy it to `DATABASE_URL` and put your database password in. Use the pooler host, not the Direct connection (`db.<project-ref>.supabase.co`): the app needs port 6543 and the pooler. This password is separate from the API keys below; if you lost it, reset it under **Database Settings**. Characters like `&`, `#` or `?` in the password have to be percent-encoded, so a password of letters and digits is easiest.
 3. **Settings → API Keys.** Open the **Publishable and secret API keys** tab. Copy the project URL and the **publishable key** (`sb_publishable_…`), then create or copy a **secret key** (`sb_secret_…`) into `SUPABASE_SECRET_KEY`. The secret key is server-only and bypasses row-level security. If your project only shows the legacy `anon`/`service_role` keys, create the new API keys on that tab first. Supabase is retiring the legacy keys in early 2027.
 4. Leave *Allow new users to sign up* on. You don't have to set up Supabase's own email: Folyu sends the links itself. The first sign-in with an address in `ADMIN_EMAILS` makes that account and lands on `/admin`.
-5. *Optional, Google sign-in:* switch Google on under **Authentication**, add `https://getfolyu.xyz/sign-in/google` to the redirect URLs, and set `GOOGLE_SIGN_IN=1`.
+5. *Optional, Google sign-in:* give Supabase a Google OAuth **Web application** client. In Google Cloud, create the OAuth consent screen for Folyu (External, authorised domain `getfolyu.xyz`), then create a Web application client with:
+   - **Authorized JavaScript origins:** `https://getfolyu.xyz` (and `http://localhost:3000` for local work)
+   - **Authorized redirect URI:** the **Callback URL** shown on Supabase's Google provider, `https://<project-ref>.supabase.co/auth/v1/callback`
+
+   Copy the **Client ID** and **Client Secret** into Supabase → **Authentication → Providers → Google**, switch it on, and save. Leave **Skip nonce checks** and **Allow users without an email** off. In **Authentication → URL Configuration**, set the Site URL to `https://getfolyu.xyz` and add `https://getfolyu.xyz/sign-in/google` to the redirect URLs. Then set `GOOGLE_SIGN_IN=1` in `.env.live` and redeploy.
 
 Then: `npm run db:migrate`
 
@@ -117,6 +121,7 @@ I couldn't test these without your accounts. Allow an hour or two.
 - [ ] **Reply from each of them.** Does the invoice pause, and does the reply reach the address you set in Settings, with the client as Reply-To? Then switch on an out-of-office answer and check that it doesn't pause or forward.
 - [ ] **Pay a test invoice** from the client page.
 - [ ] **Sign in with the address in `ADMIN_EMAILS`** and open `/admin`. It should show every workspace and its live activity, and nothing you do there should change one.
+- [ ] **If Google sign-in is on, use Continue with Google.** Confirm the email that arrives is the one you expected. For the admin, that email must also be in `ADMIN_EMAILS`.
 - [ ] **Restore a backup or a `pg_dump`** once, into a new project (`docs/runbook.md`).
 
 ## 10. Let the first agencies in

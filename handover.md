@@ -16,7 +16,7 @@ Version 1 is built: all 14 must-haves in [`docs/prd.md`](docs/prd.md) §6. Every
 | The front page, with the form for a free audit | Built, tested in a browser. Its names and amounts are made up |
 | Drafts from a language model | Built; DeepSeek `deepseek-flash` first, OpenAI `gpt-6-luna` fallback, off until keys. Until then drafts are written templates |
 | Billing | Built, off until Folyu has its own Stripe account. Until then it's free, and trials don't run out |
-| Sign-in with Google, alerts in Sentry | Built, off until they're set up |
+| Sign-in with Google, alerts in Sentry | Built; Google needs a Google Cloud OAuth client and the Supabase provider. Both are off until set up |
 | The internal admin view: every workspace, owner and live activity, read-only | Built, open only to the sign-in addresses in `ADMIN_EMAILS` |
 | Terms and privacy pages | Written. No lawyer has read them |
 | Hosting, domain, email domains | Fly.io and Outbox Stack are wired in. getfolyu.xyz is bought and the Outbox Stack account exists; the rest of the accounts are still to open: [`docs/launch.md`](docs/launch.md) |
@@ -39,6 +39,7 @@ Step 9 of the launch guide has these as a list to tick off:
 - Real sending, and replies from Gmail, Outlook and Apple Mail. Each message carries one reply address, `r-<token>@reply.mail.getfolyu.xyz`. Folyu receives the reply, pauses the chase and passes it to the owner's reply address. Outbox Stack's sender review takes about one working day after the domain is verified.
 - The jobs on Trigger.dev, the database behind Supabase's pooler, the site on Fly.io, and the checks on GitHub.
 - Signing in with the address in `ADMIN_EMAILS` and opening `/admin`. It should show every workspace and its live activity, and no change made there should touch one.
+- Google sign-in with a real Google Cloud client, and the right email arriving in Supabase. For the admin, that email must also be in `ADMIN_EMAILS`.
 - Restoring a backup, or a weekly `pg_dump` while Supabase's Free plan is in use.
 
 ## Decided
@@ -131,6 +132,7 @@ The domain is bought and the Outbox Stack account exists; the owner is doing Out
 | Trigger.dev | The jobs | |
 | Stripe, Folyu's own | Being paid by agencies | |
 | A model provider | Drafts in the owner's voice | |
+| Google Cloud (optional) | Google sign-in | |
 | Sentry, and an uptime check on `/api/health` | Knowing when it breaks | |
 | Password manager | `.env.live`. Without its `ENCRYPTION_KEY` every agency has to connect again | |
 
