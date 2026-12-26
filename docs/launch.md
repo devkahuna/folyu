@@ -2,6 +2,8 @@
 
 The site and the jobs are built, and tested against stand-ins for Stripe, email and sign-in. What's left needs your name, your money or your accounts. Do it in this order. `npm run launch:check` tells you at any moment what's still missing.
 
+On Windows PowerShell, PowerShell blocks `npm.ps1` by default. Use `npm.cmd` (and `npx.cmd`) for every command here, or allow local scripts for your user with `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+
 **What it costs:** the `getfolyu.xyz` domain is registered, for about $1.50 the first year, and nothing else at first. Fly.io's Free plan gives $5 of usage a month once you add a card (one 512 MB machine is about $3.69), but go over it and the whole month bills at the paid rate. Supabase's Free plan has no backups; Trigger.dev's Free plan gives $5 of run credit and stops the jobs when it runs out; Outbox Stack's Free plan sends 3,000 emails a month at 150 a day, then credit packs. PRD §14 has the sums.
 
 ---

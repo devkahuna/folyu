@@ -31,6 +31,8 @@ npm install
 npm run stack
 ```
 
+On Windows PowerShell, PowerShell blocks `npm.ps1` by default. Use `npm.cmd` (and `npx.cmd`) for every command here, or allow local scripts for your user with `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`.
+
 The first start takes a minute or two. Then open two pages, side by side if you can:
 
 | | |
